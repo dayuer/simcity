@@ -1,6 +1,16 @@
 .DS_Store
 node_modules/
 dist/
-engine/target/
-web/src/wasm/
+target/
 *.log
+.env
+.env.*
+!.env.example
+deploy/**/.env
+.beluga/
+
+# Claude Code 个人设置（权限白名单等），不进仓库
+.claude/settings.local.json
+
+# 原型的 wasm 产物（games/daijia/web/wasm 是入库的发布产物，不在此列）
+prototypes/city3d/web/src/wasm/

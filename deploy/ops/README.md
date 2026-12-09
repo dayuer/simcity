@@ -69,10 +69,10 @@ chmod 644 /opt/ops/ops-hub.toml
 ```sh
 git checkout main
 git pull --ff-only origin main
-./deploy/release.sh
+./deploy/ops/release.sh
 ```
 
-`release.sh` 会自动编译静态二进制与前端 `apps/ops-web/dist`，打包上传并在主机上构建镜像、启动 `ops-db` 和 `ops-hub`、做 `/api/health` 健康检查，同时安装每日 `03:30` 的定时备份 `/etc/cron.d/ops`。
+`release.sh` 会自动编译静态二进制与前端 `ops/web/dist`，打包上传并在主机上构建镜像、启动 `ops-db` 和 `ops-hub`、做 `/api/health` 健康检查，同时安装每日 `03:30` 的定时备份 `/etc/cron.d/ops`。
 
 ### 1.4 创建管理员并首次登录
 
@@ -90,12 +90,12 @@ docker compose exec -it ops-hub /usr/local/bin/ops-hub admin create --username a
 
 ## 2. 日常发布（仅从 main）
 
-- **禁止从功能分支直接发布。** `deploy/release.sh` 会校验 `git status --porcelain -- .`（本目录）为空且 `git merge-base --is-ancestor HEAD origin/main` 为真。
+- **禁止从功能分支直接发布。** `deploy/ops/release.sh` 会校验 `git status --porcelain -- ops deploy/ops`为空且 `git merge-base --is-ancestor HEAD origin/main` 为真。
 - 合并 PR 到 `main` 后，在本地执行：
 
 ```sh
 git checkout main && git pull --ff-only origin main
-./deploy/release.sh
+./deploy/ops/release.sh
 ```
 
 ---
@@ -144,6 +144,6 @@ cd /opt/ops
 | Node Exporter | `ops-node-exporter` | `prom/node-exporter:v1.13.1` | 挂载宿主机 `/` 只读到 `/host`（`--path.rootfs=/host`），并从 `/opt/node-exporter/textfile` 读取 `sim_backup.prom` 等 textfile 指标 |
 | Grafana | `ops-grafana` | `grafana/grafana:12.4.16` | 挂在 `ops-net` 3000 端口，由游戏侧 Caddy 反代 `https://ops.yaodriver.com/grafana/`；关闭注册与匿名访问，自动配置 Prometheus 数据源及总览看板 |
 
-- **镜像离线同步**：主机无法直连 Docker Hub；`deploy/release.sh` 在发布前会检查主机是否已有上述三个镜像，若缺少则自动在 Mac 上 `docker pull --platform linux/amd64` 后通过 SSH `docker save | docker load` 传入主机。
+- **镜像离线同步**：主机无法直连 Docker Hub；`deploy/ops/release.sh` 在发布前会检查主机是否已有上述三个镜像，若缺少则自动在 Mac 上 `docker pull --platform linux/amd64` 后通过 SSH `docker save | docker load` 传入主机。
 - **告警规则与单测**：规则位于 [deploy/prometheus/rules.yml](./prometheus/rules.yml)（`GameDown`、`High5xx`、`SettleFailures`、`HashMismatchHigh`、`DiskLow`、`BackupStale`），全部带 `severity` 标签与中文 `summary` 注释，不启用 Alertmanager、不外发通知；单测位于 [deploy/prometheus/rules_test.yml](./prometheus/rules_test.yml)，由 `scripts/check.sh` 调用 Prometheus 镜像内的 `promtool` 自动校验。
 - **Grafana 登录**：用户名为 `admin`，密码读取 `/opt/ops/.env` 的 `GRAFANA_ADMIN_PASSWORD`。

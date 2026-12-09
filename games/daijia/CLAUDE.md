@@ -11,10 +11,12 @@
 
 ## 目录
 
-- `server/`：Rust 工作区。`crates/simcore` 确定性底座（随机数、哈希）、`crates/city` 江城（地图、寻路）、`crates/daijia` 代驾剧本（玩法内核 / wasm）、`crates/server` 服务端、`crates/loadtest` 压测、`crates/balance` 平衡探针。依赖只能往下：剧本 → city → simcore，`scripts/check-boundaries.mjs` 检查。**cargo 命令要在 `server/` 下跑**（`.cargo/config.toml`、`rust-toolchain.toml` 在这里）。
-- `apps/web/`：网页客户端（TS + Vite），也是 `src/` 里共享代码的所在。`src/` 按层分：共享层 `platform/ base/ ui/ gfx/ audio/ city/`，首页 `home/`，剧本 `games/<id>/`（代驾的界面、逻辑、wasm 都在 `games/daijia/`）。共享层不引用剧本、不出现业务词，`scripts/check-boundaries.mjs` 检查。构建产物 `apps/web/dist` 会被编进服务端二进制。
-- `apps/minigame/`：微信小游戏，共享 `apps/web/src`。主包放壳（`entry.ts`、`src/`）、江城和首页；每个剧本一个分包（`src/games/<id>/` + 它的 wasm），进剧本时 `wx.loadSubpackage`。构建产物 `apps/minigame/dist`。
-- `config/` 玩法数值；`deploy/` 发布脚本；`scripts/` 检查与验证脚本；`tools/` 一次性工具（语音生成、阶段 0 原型 `tools/prototype`）；`docs/` 文档。
+本项目是 simcity 单仓里的副本 `games/daijia/`，共享层在 `platform/`，产品形态在 `apps/`（见根 `CLAUDE.md`）。
+
+- `crate/`：代驾玩法内核（wasm）；`balance/`：平衡探针。共享底座 `platform/crates/{simcore,city}`，服务端 `apps/server`，压测 `apps/loadtest`。依赖只能往下：副本 → city → simcore，`scripts/check-boundaries.mjs` 检查。**cargo 命令在仓库根跑。**
+- `web/`：代驾的界面、逻辑、wasm 产物（`web/wasm/`）。共享前端层在 `platform/web/src/`（`platform base ui gfx audio city`），首页和 Vite 壳在 `apps/web/`。共享层不引用副本、不出现业务词。构建产物 `apps/web/dist` 会被编进服务端二进制。
+- `config/` 代驾玩法数值（`daijia.jsonc`）；城市事实在 `platform/config/city.jsonc`。`deploy/` 在仓库根的 `deploy/sim/`；`scripts/` 检查与验证脚本；`tools/` 一次性工具；`docs/` 文档。
+- 微信小游戏已不再发布，`apps/minigame` 已删除；`platform/web/src/platform/wx.ts` 是残留的适配器，待清理。
 
 ## 工程原则
 
@@ -35,19 +37,19 @@
 
 ## 发布（生产机 sim.yaodriver.com）
 
-- **只从 main 发布。** `deploy/release.sh` 会检查当前提交是否已在 `origin/main` 上，不在就拒绝（本项目在 simcity 单仓的 `daijia-sim/` 子目录，`origin` 即 simcity 仓库，只检查本目录工作区是否干净）。
-- **Beluga 的任务分支（`beluga/*`）和其他功能分支不要运行 `deploy/release.sh`。** 做完就提交、推送并开 PR 到 main，由负责人合并后再从 main 发布。
+- **只从 main 发布。** `deploy/sim/release.sh` 会检查当前提交是否已在 `origin/main` 上，不在就拒绝（`origin` 即 simcity 仓库，只检查 sim 服务端涉及的目录是否干净）。
+- **Beluga 的任务分支（`beluga/*`）和其他功能分支不要运行 `deploy/sim/release.sh`。** 做完就提交、推送并开 PR 到 main，由负责人合并后再从 main 发布。
 - 不要绕过这个检查（不要改脚本、不要手工 ssh 到主机替换版本）。生产机同一时间只该跑 main 上的版本，多个分支轮流发布会互相覆盖。
 
 ## 检查
 
-- 合并、发布前跑 `scripts/check.sh`，全部通过才算完成（含 `sim_balance` 平衡全量，约 25–30 分钟）。
+- 合并、发布前跑 `games/daijia/scripts/check.sh`（或仓库根 `scripts/check.sh`），全部通过才算完成（含 `sim_balance` 平衡全量，约 25–30 分钟）。
 - 改了叙事文案（章首旁白、跳年白描、合同摘要等 narrator 字段）先跑 `node scripts/narrative-lint.mjs`。
 - 改了玩家可见文案的 PR，在描述里贴 `node scripts/copy-scan.mjs --diff origin/main` 的输出。
-- 改了影响模拟结果的玩法数值后跑 `cd server && cargo run --release -p daijia --bin sim_balance`，`balance: all targets passed` 才算平衡没破（验收区间在 `chapters.targets`，改区间找负责人）。
+- 改了影响模拟结果的玩法数值后跑 `cargo run --release -p daijia --bin sim_balance`，`balance: all targets passed` 才算平衡没破（验收区间在 `chapters.targets`，改区间找负责人）。
 
 ## 玩法数值
 
-- 玩法数值（价格、抽成、概率、门槛、天数……）都在配置里，**不要在 Rust/TS 代码里新写死数值**：城市事实在 `config/city.jsonc`，各剧本的数值在 `config/games/*.jsonc`（代驾是 `config/games/daijia.jsonc`）。说明见 `config/README.md`。
+- 玩法数值（价格、抽成、概率、门槛、天数……）都在配置里，**不要在 Rust/TS 代码里新写死数值**：城市事实在 `platform/config/city.jsonc`，各副本的数值在 `games/<id>/config/<id>.jsonc`（代驾是 `games/daijia/config/daijia.jsonc`）。说明见 `games/daijia/config/README.md`。
 - 白天面板的价目表一律读 sim 的 `tables_json`（来自这份配置），客户端不留副本。
 - 服务器用环境变量 `GAME_CONFIG_DIR` 指向另一个配置目录即可覆盖（目录下是 `city.jsonc` 和 `games/daijia.jsonc`，缺哪个文件用哪个的默认值，重启生效）；浏览器端从 `/api/<game>/config` 拉同一份并核对哈希。
