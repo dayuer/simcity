@@ -1,0 +1,33 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const apply_command_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const city_json: () => [number, number];
+export const city_json_for_seed: (a: number) => [number, number];
+export const config_hash: () => [number, number];
+export const day_info_json: (a: number, b: number, c: number) => [number, number];
+export const finish_json: () => [number, number, number, number];
+export const input_json: (a: number, b: number) => [number, number, number];
+export const install_config: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const install_default_config: () => [number, number, number, number];
+export const new_night: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const new_state_json: () => [number, number];
+export const new_state_with_seed_json: (a: number) => [number, number];
+export const next_holidays_json: (a: number, b: number, c: number, d: number) => [number, number];
+export const night_hash_json: (a: number, b: number) => [number, number, number, number];
+export const night_ticks: () => number;
+export const review_json: (a: number, b: number) => [number, number];
+export const rules_json: () => [number, number];
+export const run_night_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const sim_version: () => number;
+export const snapshot_json: () => [number, number, number, number];
+export const state_hash_json: (a: number, b: number) => [number, number, number, number];
+export const state_hash_now: () => [number, number, number, number];
+export const tables_json: () => [number, number];
+export const tick: () => [number, number, number];
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;
