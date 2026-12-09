@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// 分层边界检查（规格 2026-11-30-o2o-multi-game-architecture-design.md §3）。
-// 底座层和城市层不能引用任何剧本，也不能出现业务词。剧本之间互不引用。
-// 1b 把服务端的目录加进 LAYERS；前端（apps/web/src、apps/minigame）见 WEB_LAYERS。
+// 分层边界检查（规格 docs/superpowers/specs/2026-12-10-monorepo-layout-design.md）。
+// 依赖方向 apps → games → platform：platform 不能引用任何副本，也不能出现业务词；副本之间互不引用。
+// 副本 = games/<id>/ 目录，自动发现，新增副本不用改这个脚本。
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** 剧本 crate 名。新剧本在这里登记。 */
-export const GAMES = ['daijia'];
+/** 副本 id：games/ 下的目录名（crate 名与目录名一致）。 */
+export function gamesOf(root) {
+  const dir = join(root, 'games');
+  return existsSync(dir) ? readdirSync(dir).filter((n) => statSync(join(dir, n)).isDirectory()).sort() : [];
+}
 
 /** 底座层和城市层里不许出现的业务词。 */
 export const BUSINESS_WORDS = [
@@ -15,16 +18,19 @@ export const BUSINESS_WORDS = [
   '代驾', '外卖', '快递', '网约车', '团购', '团长', '夜班', '运力',
 ];
 
-/** 要检查的层：dir 相对仓库根目录下的 server/，forbidCrates 是这一层不许依赖的 crate。
+/** 要检查的层：dir 相对仓库根目录，forbidCrates 是这一层不许依赖的 crate。
  * src 是源码目录（相对 dir，默认 'src'，层不是 crate 时直接给源码目录 '.'）；
  * skipToml 用于挂在别的 crate 里的层，Cargo.toml 由宿主 crate 自己负责。 */
-export const LAYERS = [
-  { name: 'simcore', dir: 'crates/simcore', forbidCrates: [...GAMES, 'city'] },
-  { name: 'city', dir: 'crates/city', forbidCrates: [...GAMES] },
-  // server crate 整体依赖 daijia（接线在 games/），Cargo.toml 不查；只查 src/base 源码。
-  { name: 'base', dir: 'crates/server/src/base', src: '.',
-    forbidCrates: [...GAMES, 'crate::games'], skipToml: true },
-];
+export function layersOf(root) {
+  const games = gamesOf(root);
+  return [
+    { name: 'simcore', dir: 'platform/crates/simcore', forbidCrates: [...games, 'city'] },
+    { name: 'city', dir: 'platform/crates/city', forbidCrates: [...games] },
+    // server crate 整体依赖各副本（接线在 games/），Cargo.toml 不查；只查 src/base 源码。
+    { name: 'base', dir: 'apps/server/src/base', src: '.',
+      forbidCrates: [...games, 'crate::games'], skipToml: true },
+  ];
+}
 
 function walk(dir) {
   if (!existsSync(dir)) return [];
@@ -65,29 +71,25 @@ export function checkLayer(root, layer) {
   return errs;
 }
 
-/** 剧本之间互不引用。 */
+/** 副本之间互不引用（Rust）。 */
 export function checkGames(root) {
   const errs = [];
-  for (const g of GAMES) {
-    const others = GAMES.filter((x) => x !== g);
-    errs.push(...checkLayer(root, { name: g, dir: `crates/${g}`, forbidCrates: others })
+  const games = gamesOf(root);
+  for (const g of games) {
+    const others = games.filter((x) => x !== g);
+    errs.push(...checkLayer(root, { name: g, dir: `games/${g}/crate`, forbidCrates: others })
       .filter((e) => !e.includes('业务词')));
   }
   return errs;
 }
 
 /**
- * 前端的层（路径相对仓库根目录）。共享层不许引用任何剧本目录和首页，也不许出现业务词；
- * 首页只许引用各剧本的 meta.ts；剧本之间互不引用。小游戏的壳（apps/minigame/src 除 games/）和
- * 主包入口按共享层算；apps/minigame/src/games/<id>/ 按剧本算。
+ * 前端的层（路径相对仓库根目录）。共享层（platform/web/src）不许引用副本目录、首页和 apps，也不许出现业务词；
+ * 首页（apps/web/src/home）只许引用各副本的 meta.ts；副本（games/<id>/web）之间互不引用，也不引用 apps。
  */
-export const WEB_SHARED = [
-  'apps/web/src/base', 'apps/web/src/platform', 'apps/web/src/ui', 'apps/web/src/gfx',
-  'apps/web/src/audio', 'apps/web/src/city',
-];
+export const WEB_SHARED = ['base', 'platform', 'ui', 'gfx', 'audio', 'city'].map((n) => `platform/web/src/${n}`);
 export const WEB_HOME = 'apps/web/src/home';
-const WEB_GAME_ROOTS = ['apps/web/src/games', 'apps/minigame/src/games'];
-const MINI_SHELL = ['apps/minigame/src', 'apps/minigame/entry.ts'];
+const WEB_APPS = 'apps';
 
 function walkTs(path) {
   if (!existsSync(path)) return [];
@@ -109,12 +111,9 @@ function importsOf(root, file, text) {
   return out;
 }
 
-/** 这个路径属于哪个剧本（不在剧本目录里返回 null）。 */
+/** 这个路径属于哪个副本（games/<id>/ 下），不在副本目录里返回 null。 */
 function gameOf(path) {
-  for (const r of WEB_GAME_ROOTS) {
-    if (path.startsWith(r + '/')) return path.slice(r.length + 1).split('/')[0];
-  }
-  return null;
+  return path.startsWith('games/') ? path.split('/')[1] : null;
 }
 
 const under = (path, dir) => path === dir || path.startsWith(dir + '/');
@@ -125,19 +124,20 @@ export function checkWeb(root) {
   const scan = (kind, files) => {
     for (const file of files) {
       const rel = relative(root, file).split(sep).join('/');
-      if (kind === 'shell' && rel.startsWith('apps/minigame/src/games/')) continue;
       const text = readFileSync(file, 'utf8');
       const me = kind === 'game' ? gameOf(rel) : null;
       for (const { line, target } of importsOf(root, file, text)) {
         const at = `${rel}:${line}`;
         const g = gameOf(target);
-        if (kind === 'shared' || kind === 'shell') {
-          if (g) errs.push(`${at} 共享层不能引用剧本 ${target}`);
-          else if (under(target, WEB_HOME) && kind === 'shared') errs.push(`${at} 共享层不能引用首页 ${target}`);
+        if (kind === 'shared') {
+          if (g) errs.push(`${at} 共享层不能引用副本 ${target}`);
+          else if (under(target, WEB_HOME)) errs.push(`${at} 共享层不能引用首页 ${target}`);
+          else if (under(target, WEB_APPS)) errs.push(`${at} 共享层不能引用 apps ${target}`);
         } else if (kind === 'home') {
-          if (g && !/^apps\/web\/src\/games\/[^/]+\/meta(\.ts)?$/.test(target)) errs.push(`${at} 首页只能引用剧本的 meta.ts，不能引用 ${target}`);
+          if (g && !/^games\/[^/]+\/web\/meta(\.ts)?$/.test(target)) errs.push(`${at} 首页只能引用副本的 meta.ts，不能引用 ${target}`);
         } else if (kind === 'game') {
-          if (g && g !== me) errs.push(`${at} 剧本 ${me} 不能引用剧本 ${g}`);
+          if (g && g !== me) errs.push(`${at} 副本 ${me} 不能引用副本 ${g}`);
+          else if (under(target, WEB_APPS)) errs.push(`${at} 副本 ${me} 不能引用 apps ${target}`);
         }
       }
       if (kind !== 'game') {
@@ -149,15 +149,13 @@ export function checkWeb(root) {
   };
   scan('shared', WEB_SHARED.flatMap((d) => walkTs(join(root, d))));
   scan('home', walkTs(join(root, WEB_HOME)));
-  scan('shell', MINI_SHELL.flatMap((d) => walkTs(join(root, d))));
-  scan('game', WEB_GAME_ROOTS.flatMap((d) => walkTs(join(root, d))));
+  scan('game', gamesOf(root).flatMap((g) => walkTs(join(root, 'games', g, 'web'))));
   return errs;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const repo = fileURLToPath(new URL('..', import.meta.url));
-  const root = join(repo, 'server');
-  const errs = [...LAYERS.flatMap((l) => checkLayer(root, l)), ...checkGames(root), ...checkWeb(repo)];
+  const errs = [...layersOf(repo).flatMap((l) => checkLayer(repo, l)), ...checkGames(repo), ...checkWeb(repo)];
   if (errs.length) {
     console.error(errs.join('\n'));
     console.error(`\n边界检查：${errs.length} 处问题`);
