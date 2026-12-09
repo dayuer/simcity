@@ -2,7 +2,7 @@
 # 主机上的发布步骤。release.sh 把这次的二进制和 deploy/ 解到 $DIR/releases/$SHORT 后调用：
 #   DIR=/opt/sim SHA=<提交> SHORT=<短提交> sh $DIR/releases/$SHORT/remote.sh
 # 顺序：加锁 → 检查配置 → 备份 → 打镜像 → 换编排文件 → 启动 → 健康检查（失败回滚上一版）→ 装定时备份 → 清理旧版本。
-# 数据库不回滚（迁移回不去），需要时用这次的备份恢复（docs/ops/launch-checklist.md）。
+# 数据库不回滚（迁移回不去），需要时用这次的备份恢复（games/daijia/docs/ops/launch-checklist.md）。
 set -eu
 : "${DIR:?}" "${SHA:?}" "${SHORT:?}"
 REL=$DIR/releases/$SHORT

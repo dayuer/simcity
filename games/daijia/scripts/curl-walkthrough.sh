@@ -21,11 +21,11 @@ mkdir -p "$OUT"
 rm -f "$OUT"/*.http "$OUT"/*.body
 
 # 1. 本地 sim（WASM）：与 determinism.mjs 相同的构建方式，产物放在 target/determinism/wasm。
-if [ ! -f server/target/determinism/wasm/daijia.js ]; then
+if [ ! -f ../../target/determinism/wasm/daijia.js ]; then
   (cd server && cargo build --release --target wasm32-unknown-unknown -p daijia --lib >/dev/null)
-  mkdir -p server/target/determinism/wasm
-  wasm-bindgen --target nodejs --out-dir server/target/determinism/wasm \
-    server/target/wasm32-unknown-unknown/release/daijia.wasm
+  mkdir -p ../../target/determinism/wasm
+  wasm-bindgen --target nodejs --out-dir ../../target/determinism/wasm \
+    ../../target/wasm32-unknown-unknown/release/daijia.wasm
 fi
 
 FAILS=0

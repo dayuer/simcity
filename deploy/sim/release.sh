@@ -1,10 +1,10 @@
 #!/bin/sh
-# 发布 sim 服务端到生产机。在 Mac 上执行（本目录工作区必须干净，发布的就是当前提交，且必须在 origin/main 上）：
-#   deploy/release.sh
+# 发布 sim 服务端到生产机。在 Mac 上执行（apps/ games/daijia/ platform/ deploy/sim/ 工作区必须干净，发布的就是当前提交，且必须在 origin/main 上）：
+#   deploy/sim/release.sh
 # 步骤：构建前端 → 交叉编译静态 server（嵌入 apps/web/dist）→ 打包 deploy/ 与二进制传到主机
 #       → 主机上 remote.sh：备份、打镜像、启动、健康检查，失败自动回滚到上一版。
 # 主机要求：/opt/sim/.env（DB_PASSWORD、RECOVERY_PEPPER、ORIGIN，600）、本地已有 alpine:3.22、postgres:17-alpine 与 caddy:2-alpine（主机拉不到 Docker Hub，走腾讯云镜像源）、
-# 域名 sim.yaodriver.com 已解析到本机、80/443 对外开放（证书由 proxy 容器里的 Caddy 自动申请）。说明见 docs/ops/launch-checklist.md。
+# 域名 sim.yaodriver.com 已解析到本机、80/443 对外开放（证书由 proxy 容器里的 Caddy 自动申请）。说明见 games/daijia/docs/ops/launch-checklist.md。
 set -eu
 HOST=${DEPLOY_HOST:-root@1.12.75.218}
 DIR=/opt/sim
@@ -12,11 +12,9 @@ TARGET=x86_64-unknown-linux-musl
 # 构建与上传时长时间没输出，国内链路会掐掉空闲连接：加保活
 ssh() { command ssh -o ServerAliveInterval=20 -o ServerAliveCountMax=6 "$@"; }
 
-# 本项目是 simcity 单仓里的子目录：以项目目录为根，git 检查只看本目录
-cd "$(dirname "$0")/.."
-PREFIX=$(git rev-parse --show-prefix)
-PREFIX=${PREFIX%/}
-if [ -n "$(git status --porcelain -- .)" ]; then
+# simcity 单仓：以仓库根为基准，git 检查只看 sim 服务端涉及的目录
+cd "$(dirname "$0")/../.."
+if [ -n "$(git status --porcelain -- apps platform games deploy/sim Cargo.toml Cargo.lock)" ]; then
   echo "工作区有未提交的改动：只发布已提交的代码" >&2
   exit 1
 fi
@@ -41,9 +39,9 @@ if [ "$HTML_BYTES" -lt 2000 ] || [ -z "$ENTRY_JS" ] || [ "$JS_BYTES" -lt 102400 
   echo "拒绝发布空壳页面：index.html=${HTML_BYTES}B entry_js=${ENTRY_JS:-无} 全部 JS=${JS_BYTES}B" >&2
   exit 1
 fi
-(cd server && cargo zigbuild --release --locked --target "$TARGET" -p server --bin server --bin reset_daijia_saves)
-BIN=server/target/$TARGET/release/server
-RESET_BIN=server/target/$TARGET/release/reset_daijia_saves # 一次性旧存档重置工具，随镜像发（负责人在容器里手动跑）
+cargo zigbuild --release --locked --target "$TARGET" -p server --bin server --bin reset_daijia_saves
+BIN=target/$TARGET/release/server
+RESET_BIN=target/$TARGET/release/reset_daijia_saves # 一次性旧存档重置工具，随镜像发（负责人在容器里手动跑）
 for b in "$BIN" "$RESET_BIN"; do
   file "$b" | grep -q 'statically linked' || { echo "$b 不是静态链接，主机上的 alpine 跑不了" >&2; exit 1; }
 done
@@ -51,7 +49,8 @@ done
 # 打成一个包再传：二进制 + deploy/（git archive，只含已提交内容）
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-git archive "$SHA:$PREFIX" deploy | tar -x -C "$STAGE"
+mkdir "$STAGE/deploy"
+git archive "$SHA:deploy/sim" | tar -x -C "$STAGE/deploy"
 cp "$BIN" "$STAGE/deploy/server"
 cp "$RESET_BIN" "$STAGE/deploy/reset_daijia_saves"
 (cd "$STAGE/deploy" && shasum -a 256 server reset_daijia_saves > server.sha256)
@@ -65,7 +64,7 @@ ssh "$HOST" "DIR=$DIR SHA=$SHA SHORT=$SHORT sh $REL/remote.sh"
 # 归档 sim wasm 与配置到中台 incoming 目录（失败只打警告，不挡发布）
 archive_to_ops() {
   mkdir -p "$STAGE/ops-artifact"
-  cp apps/web/src/games/daijia/wasm/node/daijia.js apps/web/src/games/daijia/wasm/node/daijia_bg.wasm config/city.jsonc config/games/daijia.jsonc "$STAGE/ops-artifact/"
+  cp games/daijia/web/wasm/node/daijia.js games/daijia/web/wasm/node/daijia_bg.wasm platform/config/city.jsonc games/daijia/config/daijia.jsonc "$STAGE/ops-artifact/"
   (cd "$STAGE/ops-artifact" && SHA="$SHA" node -e '
     const sim = require("./daijia.js");
     sim.install_default_config();

@@ -13,7 +13,7 @@ set -eu
 
 . "$(dirname -- "$0")/common.sh"
 
-SCRATCH=$REPO_ROOT/.beluga/scratch/verify-chain
+SCRATCH=$GAME_DIR/.beluga/scratch/verify-chain
 mkdir -p "$SCRATCH"
 
 FAILS=0
@@ -35,7 +35,7 @@ echo
 echo "== 段 1：玩家流量（curl-walkthrough，含篡改提交） =="
 WALK_OUT=$SCRATCH/walk
 if BASE="http://127.0.0.1:$SIM_PORT" ORIGIN_HDR="http://127.0.0.1:$SIM_PORT" \
-   OUT="$WALK_OUT" bash "$REPO_ROOT/scripts/curl-walkthrough.sh" \
+   OUT="$WALK_OUT" bash "$GAME_DIR/scripts/curl-walkthrough.sh" \
    >"$SCRATCH/walkthrough.log" 2>&1; then
   section "1.1 curl-walkthrough 全部核对通过" 0
 else

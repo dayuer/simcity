@@ -40,8 +40,8 @@ echo "[2/6] 构建回放归档（wasm nodejs 目标）…"
 sh "$(dirname -- "$0")/make-artifact.sh"
 
 echo "[3/6] 编译并启动 sim-server…"
-(cd "$REPO_ROOT/server" && cargo build -p server)
-SIM_BIN=$REPO_ROOT/server/target/debug/server
+(cd "$REPO_ROOT" && cargo build -p server)
+SIM_BIN=$REPO_ROOT/target/debug/server
 DATABASE_URL=$SIM_DB_URL \
 ORIGIN=http://127.0.0.1:$SIM_PORT \
 RECOVERY_PEPPER=$RECOVERY_PEPPER_HEX \

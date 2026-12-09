@@ -1,6 +1,6 @@
 #!/bin/sh
 # sim 数据库备份：容器内 pg_dump -Fc → 校验能读 → （可选）加密 → 写 textfile 指标 → （可选）传到主机之外 → 删除 14 天前的。
-# cron：/etc/cron.d/sim（remote.sh 安装）。恢复用 restore.sh，见 docs/ops/launch-checklist.md。
+# cron：/etc/cron.d/sim（remote.sh 安装）。恢复用 restore.sh，见 games/daijia/docs/ops/launch-checklist.md。
 #
 # 用法：backup.sh [标签]        标签会加进文件名，如 pre-restore
 # 退出码：0 成功；1 失败；3 备份成功但没有传到主机之外（没配置或上传失败）。

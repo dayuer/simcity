@@ -5,10 +5,11 @@
 
 # 仓库根（本文件的上两级）
 INTEG_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-REPO_ROOT=$(CDPATH= cd -- "$INTEG_DIR/../.." && pwd)
+GAME_DIR=$(CDPATH= cd -- "$INTEG_DIR/../.." && pwd)      # games/daijia
+REPO_ROOT=$(CDPATH= cd -- "$GAME_DIR/../.." && pwd)      # 仓库根
 
-# sim-ops checkout：SIM_OPS_DIR 可覆盖；默认同仓兄弟目录，其次 Beluga 共享目录
-SIM_OPS_DIR=${SIM_OPS_DIR:-$REPO_ROOT/../sim-ops}
+# sim-ops checkout：SIM_OPS_DIR 可覆盖；默认同仓的 ops/ 目录，其次 Beluga 共享目录
+SIM_OPS_DIR=${SIM_OPS_DIR:-$REPO_ROOT/ops}
 if [ ! -d "$SIM_OPS_DIR" ]; then
   SIM_OPS_DIR=$HOME/Beluga/liyuqing/sim-ops
 fi

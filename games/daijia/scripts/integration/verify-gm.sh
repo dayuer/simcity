@@ -5,7 +5,7 @@
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
-SIM_OPS_DIR=${SIM_OPS_DIR:-$REPO_ROOT/../sim-ops}
+SIM_OPS_DIR=${SIM_OPS_DIR:-$REPO_ROOT/ops}
 if [ ! -d "$SIM_OPS_DIR" ]; then
   SIM_OPS_DIR=$HOME/Beluga/liyuqing/sim-ops
 fi
