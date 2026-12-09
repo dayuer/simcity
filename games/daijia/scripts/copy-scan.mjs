@@ -8,23 +8,22 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const WORDS_FILE = path.join(ROOT, 'config/copy-words.txt');
+// 仓库根：目标路径、git show 都按仓库根相对路径算
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const WORDS_FILE = path.join(ROOT, 'games/daijia/config/copy-words.txt');
 
 // 玩家可见官方文案所在位置（修改范围时同步更新这里）
 const COPY_TARGETS = [
-  'server/crates/daijia/src/rules',
-  'server/crates/city/src',
-  'apps/web/src/games/daijia/core/day/tables.ts',
-  'apps/web/src/games/daijia/screens',
-  'apps/web/src/games/daijia/day',
-  'apps/minigame/src',
+  'games/daijia/crate/src/rules',
+  'platform/crates/city/src',
+  'games/daijia/web/core/day/tables.ts',
+  'games/daijia/web/screens',
+  'games/daijia/web/day',
   // 城市事实（节日名等）和玩法反应（节日/天气的 tip、爆单提示）都在配置里
-  'config/city.jsonc',
-  'config/games',
-  'apps/minigame/entry.ts',
+  'platform/config/city.jsonc',
+  'games/daijia/config/daijia.jsonc',
   'apps/web/src/home',
-  'apps/web/src/games/daijia/meta.ts',
+  'games/daijia/web/meta.ts',
 ];
 
 function collectFiles(targets) {

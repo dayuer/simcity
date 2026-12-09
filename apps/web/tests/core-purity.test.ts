@@ -3,24 +3,24 @@ import { describe, expect, it } from "vitest";
 
 // 只用 Vite 的 import.meta.glob 读源码（?raw），不碰 node:fs / node:path，避免依赖 @types/node。
 // key 形如 "../../../games/daijia/web/core/api/ws.ts"（相对 tests/）。
-// 守护范围：代驾的 core、底座 base/、平台抽象 platform/index.ts —— 这些都要在小游戏里原样跑。
-const RAW = import.meta.glob(["../src/games/daijia/core/**/*.ts", "../src/base/**/*.ts", "../../../platform/web/src/platform/index.ts"], {
+// 守护范围：代驾的 core、底座 base/、平台抽象 platform/index.ts —— 这些要保持与运行环境无关（便于换壳，如原生 app）。
+const RAW = import.meta.glob(["../../../games/daijia/web/core/**/*.ts", "../../../platform/web/src/base/**/*.ts", "../../../platform/web/src/platform/index.ts"], {
   query: "?raw",
   import: "default",
   eager: true,
 }) as Record<string, string>;
-const SRC_PREFIX = "../src/";
+const SRC_PREFIX = "../../../"; // 仓库根
 
-/** 守护的文件：src 下的路径（"games/daijia/core/api/ws.ts"），rel 同 srcPath。 */
+/** 守护的文件：仓库根下的路径（"games/daijia/web/core/api/ws.ts"），rel 同 srcPath。 */
 const FILES = Object.entries(RAW).map(([key, src]) => {
   const srcPath = key.slice(SRC_PREFIX.length);
   return { rel: srcPath, srcPath, src };
 });
 
 /** 守护的文件只能依赖这些目录（或文件）。 */
-const ALLOWED_DEPS = ["games/daijia/core/", "games/daijia/wasm/", "base/", "platform"];
+const ALLOWED_DEPS = ["games/daijia/web/core/", "games/daijia/web/wasm/", "platform/web/src/base/", "platform/web/src/platform"];
 
-// core 要在小游戏里原样跑：这些浏览器全局一个都不能直接碰，要走 platform。
+// core 要与运行环境无关：这些浏览器全局一个都不能直接碰，要走 platform。
 const FORBIDDEN: [string, RegExp][] = [
   ["document", /\bdocument\b/],
   ["window", /\bwindow\b/],
@@ -43,11 +43,11 @@ const FORBIDDEN: [string, RegExp][] = [
  * 例外：platform/index.ts 是平台抽象层本身，负责包装 fetch 与 DOM 类型（Platform 接口的 fetch 方法、
  * platformFetch 包装、createCanvas 的返回类型 HTMLCanvasElement）。其它文件一律不放行。
  */
-const ALLOW: Record<string, string[]> = { "platform/index.ts": ["DOM 元素类型", "fetch("] };
+const ALLOW: Record<string, string[]> = { "platform/web/src/platform/index.ts": ["DOM 元素类型", "fetch("] };
 
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
-/** 把相对 import 说明符解析成 src 下的路径（如 "core/api/ws.ts" + "../x" -> "core/x"）。 */
+/** 把相对 import 说明符解析成仓库根下的路径。 */
 function resolveFromSrc(fromSrcPath: string, spec: string): string {
   const parts = fromSrcPath.split("/");
   parts.pop(); // 去掉文件名，只留目录

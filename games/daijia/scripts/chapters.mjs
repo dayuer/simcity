@@ -7,10 +7,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const wasmDir = join(ROOT, "server", "target", "chapters-wasm");
+const REPO = resolve(ROOT, "..", ".."); // 仓库根
+const wasmDir = join(REPO, "target", "chapters-wasm");
 mkdirSync(wasmDir, { recursive: true });
-copyFileSync(join(ROOT, "apps", "web", "src", "wasm", "node", "daijia.js"), join(wasmDir, "sim.cjs"));
-copyFileSync(join(ROOT, "apps", "web", "src", "wasm", "node", "daijia_bg.wasm"), join(wasmDir, "daijia_bg.wasm"));
+copyFileSync(join(ROOT, "web", "wasm", "node", "daijia.js"), join(wasmDir, "sim.cjs"));
+copyFileSync(join(ROOT, "web", "wasm", "node", "daijia_bg.wasm"), join(wasmDir, "daijia_bg.wasm"));
 const sim = createRequire(import.meta.url)(join(wasmDir, "sim.cjs"));
 // wasm 没有内置默认数值：装两份配置（城市 + 剧本）。GAME_CONFIG_DIR 目录下有
 // city.jsonc / games/daijia.jsonc 就用它（试数值用），缺哪个用哪个的仓库默认。
@@ -18,8 +19,8 @@ const cfgDir = process.env.GAME_CONFIG_DIR;
 const readCfg = (rel, fallback) =>
   cfgDir && existsSync(join(cfgDir, rel)) ? readFileSync(join(cfgDir, rel), "utf8") : readFileSync(fallback, "utf8");
 sim.install_config(
-  readCfg("city.jsonc", join(ROOT, "config", "city.jsonc")),
-  readCfg("games/daijia.jsonc", join(ROOT, "config", "games", "daijia.jsonc")),
+  readCfg("city.jsonc", join(REPO, "platform", "config", "city.jsonc")),
+  readCfg("games/daijia.jsonc", join(ROOT, "config", "daijia.jsonc")),
 );
 
 const tables = JSON.parse(sim.tables_json());

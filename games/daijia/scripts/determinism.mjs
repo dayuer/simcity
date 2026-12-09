@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SERVER = join(ROOT, "server"); // cargo 要在 server/ 下跑（.cargo/config.toml、rust-toolchain.toml）
+const REPO = resolve(ROOT, "..", ".."); // 仓库根
+const SERVER = REPO; // cargo 要在仓库根下跑（.cargo/config.toml、rust-toolchain.toml）
 const CASES = Number(process.argv[2] ?? 50);
 const MASTER_SEED = 20261119;
 const TICKS_RANGE = 60; // 超过 48 的 tick 也会生成，用来覆盖「越界操作」
@@ -40,8 +41,8 @@ run(wbg, ["--target", "nodejs", "--out-dir", wasmOut, join(SERVER, "target", "wa
 const sim = createRequire(import.meta.url)(join(wasmOut, "daijia.js"));
 
 // 2b. wasm 没有内置默认配置：把仓库里默认的两份配置装进去，并核对两端的合成配置哈希一致
-const cityText = readFileSync(join(ROOT, "config", "city.jsonc"), "utf8");
-const gameText = readFileSync(join(ROOT, "config", "games", "daijia.jsonc"), "utf8");
+const cityText = readFileSync(join(REPO, "platform", "config", "city.jsonc"), "utf8");
+const gameText = readFileSync(join(ROOT, "config", "daijia.jsonc"), "utf8");
 const wasmConfigHash = sim.install_config(cityText, gameText);
 const nativeConfigHash = execFileSync(join(SERVER, "target", "release", "sim_hash"), ["--config-hash"], { encoding: "utf8" }).trim();
 if (wasmConfigHash !== nativeConfigHash || sim.config_hash() !== nativeConfigHash) {

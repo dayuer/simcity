@@ -8,8 +8,8 @@ import * as wasm from "../../../games/daijia/web/wasm/node/daijia.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
-const cityText = readFileSync(join(root, "config", "city.jsonc"), "utf8");
-const gameText = readFileSync(join(root, "config", "games", "daijia.jsonc"), "utf8");
+const cityText = readFileSync(join(root, "platform", "config", "city.jsonc"), "utf8");
+const gameText = readFileSync(join(root, "games", "daijia", "config", "daijia.jsonc"), "utf8");
 
 /** 去掉 // 行注释（仓库里的两份配置的字符串值里没有 //，这里够用）。 */
 function stripComments(src: string): string {

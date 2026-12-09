@@ -1,5 +1,5 @@
 // 平台接口：core 只依赖这个接口，不直接碰 fetch / localStorage / WebSocket / requestAnimationFrame。
-// 浏览器实现在 src/platform/web.ts；小游戏实现（M2）在 src/platform/wx.ts。入口先注册再启动。
+// 浏览器实现在 src/platform/web.ts；入口先注册再启动。
 
 
 /** 平台的 WebSocket（浏览器 WebSocket / wx.connectSocket 包装成同一个形状）。 */
@@ -46,7 +46,7 @@ export function setPlatform(p: Platform): void {
 }
 
 export function getPlatform(): Platform {
-  if (!current) throw new Error("平台层还没注册：入口要先 import platform/register-web（小游戏是 register-wx）");
+  if (!current) throw new Error("平台层还没注册：入口要先 import platform/register-web");
   return current;
 }
 

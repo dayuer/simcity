@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CONFIG = path.join(ROOT, 'config/games/daijia.jsonc');
+const CONFIG = path.join(ROOT, 'config/daijia.jsonc');
 
 // —— L1 禁用词（刘韧体：只写名词、动词、数据）——
 const BANNED_WORDS = [

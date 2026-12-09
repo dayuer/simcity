@@ -9,5 +9,5 @@
     "isolatedModules": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src", "tests", "../minigame", "vite.config.ts"]
+  "include": ["src", "tests", "../../platform/web/src", "../../games/daijia/web", "vite.config.ts"]
 }
