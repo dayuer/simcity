@@ -1,0 +1,256 @@
+{
+  "lines": [
+    {
+      "id": "night_start",
+      "speaker": "xiaozhou",
+      "mood": "cheerful",
+      "variants": [
+        {
+          "file": "night_start_1.mp3",
+          "text": "老板，今晚交给我了！"
+        },
+        {
+          "file": "night_start_2.mp3",
+          "text": "开工！今晚看我的。"
+        }
+      ],
+      "tts": {
+        "rate": 1.05
+      },
+      "placeholder": true
+    },
+    {
+      "id": "night_end",
+      "speaker": "xiaozhou",
+      "mood": "relieved",
+      "variants": [
+        {
+          "file": "night_end_1.mp3",
+          "text": "收工！今天辛苦了。"
+        },
+        {
+          "file": "night_end_2.mp3",
+          "text": "今晚就到这儿，辛苦老板。"
+        }
+      ],
+      "tts": {
+        "rate": 1
+      },
+      "placeholder": true
+    },
+    {
+      "id": "night_hot",
+      "speaker": "xiaozhou_urgent",
+      "mood": "excited",
+      "variants": [
+        {
+          "file": "night_hot_1.mp3",
+          "text": "单子爆了，忙起来！"
+        }
+      ],
+      "tts": {
+        "rate": 1.15
+      },
+      "placeholder": true
+    },
+    {
+      "id": "stolen",
+      "speaker": "xiaozhou_urgent",
+      "mood": "alarmed",
+      "variants": [
+        {
+          "file": "stolen_1.mp3",
+          "text": "老板，地盘让人抢了！"
+        },
+        {
+          "file": "stolen_2.mp3",
+          "text": "有人抢咱们的地盘！"
+        }
+      ],
+      "tts": {
+        "rate": 1.12
+      },
+      "placeholder": true
+    },
+    {
+      "id": "retaken",
+      "speaker": "xiaozhou",
+      "mood": "triumphant",
+      "variants": [
+        {
+          "file": "retaken_1.mp3",
+          "text": "抢回来了！"
+        }
+      ],
+      "tts": {
+        "rate": 1.05
+      },
+      "placeholder": true
+    },
+    {
+      "id": "cash_warn",
+      "speaker": "xiaozhou",
+      "mood": "worried",
+      "variants": [
+        {
+          "file": "cash_warn_1.mp3",
+          "text": "钱快不够用了……"
+        }
+      ],
+      "tts": {
+        "rate": 0.92
+      },
+      "placeholder": true
+    },
+    {
+      "id": "record",
+      "speaker": "xiaozhou",
+      "mood": "excited",
+      "variants": [
+        {
+          "file": "record_1.mp3",
+          "text": "破纪录了，老板！"
+        }
+      ],
+      "tts": {
+        "rate": 1.08
+      },
+      "placeholder": true
+    },
+    {
+      "id": "milestone",
+      "speaker": "xiaozhou",
+      "mood": "cheerful",
+      "variants": [
+        {
+          "file": "milestone_1.mp3",
+          "text": "里程碑到了，快来领奖励！"
+        }
+      ],
+      "tts": {
+        "rate": 1.05
+      },
+      "placeholder": true
+    },
+    {
+      "id": "buff_pick",
+      "speaker": "xiaozhou",
+      "mood": "approving",
+      "variants": [
+        {
+          "file": "buff_pick_1.mp3",
+          "text": "好选择，就这么干！"
+        }
+      ],
+      "tts": {
+        "rate": 1
+      },
+      "placeholder": true
+    },
+    {
+      "id": "hurt_zhou",
+      "speaker": "xiaozhou_urgent",
+      "mood": "alarmed",
+      "variants": [
+        {
+          "file": "hurt_zhou_1.mp3",
+          "text": "老板，有司机出事了！"
+        }
+      ],
+      "tts": {
+        "rate": 1.12
+      },
+      "placeholder": true
+    },
+    {
+      "id": "hurt_driver",
+      "speaker": "driver_a",
+      "mood": "pained",
+      "variants": [
+        {
+          "file": "hurt_driver_1.mp3",
+          "text": "哎呀，我受伤了……"
+        }
+      ],
+      "tts": {
+        "rate": 0.9
+      },
+      "placeholder": true
+    },
+    {
+      "id": "chapter_1",
+      "speaker": "xiaozhou",
+      "mood": "calm",
+      "variants": [
+        {
+          "file": "chapter_1_1.mp3",
+          "text": "第一章，咱们从头做起。"
+        }
+      ],
+      "tts": {
+        "rate": 1
+      },
+      "placeholder": true
+    },
+    {
+      "id": "chapter_2",
+      "speaker": "xiaozhou",
+      "mood": "calm",
+      "variants": [
+        {
+          "file": "chapter_2_1.mp3",
+          "text": "第二章，车队要壮大了。"
+        }
+      ],
+      "tts": {
+        "rate": 1
+      },
+      "placeholder": true
+    },
+    {
+      "id": "chapter_3",
+      "speaker": "xiaozhou",
+      "mood": "calm",
+      "variants": [
+        {
+          "file": "chapter_3_1.mp3",
+          "text": "第三章，生意越做越大。"
+        }
+      ],
+      "tts": {
+        "rate": 1
+      },
+      "placeholder": true
+    },
+    {
+      "id": "chapter_4",
+      "speaker": "xiaozhou",
+      "mood": "calm",
+      "variants": [
+        {
+          "file": "chapter_4_1.mp3",
+          "text": "第四章，稳住阵脚。"
+        }
+      ],
+      "tts": {
+        "rate": 1
+      },
+      "placeholder": true
+    },
+    {
+      "id": "chapter_5",
+      "speaker": "xiaozhou",
+      "mood": "calm",
+      "variants": [
+        {
+          "file": "chapter_5_1.mp3",
+          "text": "第五章，往前冲！"
+        }
+      ],
+      "tts": {
+        "rate": 1
+      },
+      "placeholder": true
+    }
+  ]
+}

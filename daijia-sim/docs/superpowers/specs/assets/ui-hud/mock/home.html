@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>主界面</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=ZCOOL+QingKe+HuangYou&amp;display=swap">
+<style>
+body{margin:0;background:#0c0d18}
+.map{position:absolute;left:-122px;top:0;width:634px;height:845px;image-rendering:pixelated;image-rendering:crisp-edges}
+.px{background:#1a1f38;border:3px solid #05060c;box-shadow:inset 0 0 0 2px #3d4675,0 4px 0 rgba(0,0,0,.55)}
+.pill{background:#10142a;border:3px solid #05060c;box-shadow:inset 0 0 0 2px #2c335a,0 3px 0 rgba(0,0,0,.55);display:flex;align-items:center;gap:6px;padding:0 10px 0 6px;height:34px;box-sizing:border-box}
+.n{font-family:"Press Start 2P",ui-monospace,monospace;letter-spacing:0}
+.t{font-family:"ZCOOL QingKe HuangYou","PingFang SC",sans-serif;letter-spacing:.04em}
+.gbtn{background:#ffb02e;color:#2a1700;border:3px solid #2a1700;box-shadow:inset 0 -6px 0 #c47a0e,inset 0 3px 0 #ffe2a3,0 5px 0 #05060c;cursor:pointer}
+.sbtn{background:#2a3160;color:#ece8f7;border:3px solid #05060c;box-shadow:inset 0 -5px 0 #1a1f3d,inset 0 3px 0 #4a548f,0 4px 0 #05060c;cursor:pointer}
+.side{width:58px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;padding:0;font-size:12px}
+.dot{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;box-sizing:border-box;padding:0 4px;background:#ff5d6c;color:#fff;border:3px solid #05060c;font-size:8px;display:flex;align-items:center;justify-content:center}
+.flag{position:absolute;display:flex;align-items:center;gap:4px;font-size:11px;padding:2px 6px 2px 4px;background:rgba(5,6,12,.82);border:2px solid #43d3c8;color:#9ff0e8}
+button{font:inherit;color:inherit;margin:0}
+button:focus-visible{outline:3px solid #ffd77f;outline-offset:2px}
+a{color:#ffd77f}a:hover{color:#ffb02e}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #000; color: #ece8f7; font-family: 'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif; font-size: 13px">
+  <img class="map" src="/_blob/62905a76c7be25be0183f74f7857b15f" alt="江城的像素地图，上帝视角：司机小人骑车在街上跑，客人的车在路上开">
+
+  <div class="flag" style="left: 10px; top: 286px"><svg width="10" height="12" viewBox="0 0 5 6" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="1" height="6" fill="#ece8f7"></rect><rect x="1" y="0" width="4" height="3" fill="#43d3c8"></rect></svg>餐饮街</div>
+  <div class="flag" style="left: 222px; top: 300px"><svg width="10" height="12" viewBox="0 0 5 6" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="1" height="6" fill="#ece8f7"></rect><rect x="1" y="0" width="4" height="3" fill="#43d3c8"></rect></svg>酒吧街·西</div>
+  <div class="flag" style="left: 10px; top: 572px"><svg width="10" height="12" viewBox="0 0 5 6" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="1" height="6" fill="#ece8f7"></rect><rect x="1" y="0" width="4" height="3" fill="#43d3c8"></rect></svg>夜宵街</div>
+
+  <div style="position: absolute; left: 226px; top: 352px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+    <button class="t" aria-label="酒吧街东段被抢，去抢回来" style="width: 40px; height: 40px; background: #ff5d6c; color: #fff; border: 3px solid #05060c; box-shadow: inset 0 -4px 0 #b8323f, 0 4px 0 #05060c; font-size: 24px; line-height: 1; cursor: pointer; padding: 0">!</button>
+    <span style="font-size: 11px; background: rgba(5,6,12,.88); border: 2px solid #ff5d6c; color: #ffb3ba; padding: 2px 6px; white-space: nowrap">东段被江北快跑抢了</span>
+  </div>
+
+  <div style="position: absolute; left: 118px; top: 214px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+    <button class="t" aria-label="有一件客诉要处理" style="width: 36px; height: 36px; background: #ffd34a; color: #2a1700; border: 3px solid #05060c; box-shadow: inset 0 -4px 0 #c49a10, 0 4px 0 #05060c; font-size: 22px; line-height: 1; cursor: pointer; padding: 0">?</button>
+  </div>
+
+  <header style="position: absolute; left: 0; right: 0; top: 0; padding: 10px 10px 0; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <div class="px" style="width: 48px; height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffb02e; flex: none">
+        <span class="t" style="font-size: 28px; color: #2a1700; line-height: 1">鹰</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+        <span class="t" style="font-size: 20px; color: #ffd77f; line-height: 1; text-shadow: 2px 2px 0 #05060c">夜鹰车队</span>
+        <span style="font-size: 11px; background: #05060c; color: #ffb02e; padding: 2px 6px; align-self: flex-start">个体户 · 第 23 晚</span>
+      </div>
+      <div style="flex: 1"></div>
+      <div class="pill">
+        <svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#ffd34a"></rect><rect x="1" y="1" width="6" height="1" fill="#ffd34a"></rect><rect x="0" y="2" width="8" height="4" fill="#ffd34a"></rect><rect x="1" y="6" width="6" height="1" fill="#ffd34a"></rect><rect x="2" y="7" width="4" height="1" fill="#c49a10"></rect><rect x="3" y="2" width="2" height="4" fill="#c49a10"></rect></svg>
+        <span class="n" style="font-size: 12px; color: #7be08a">12,480</span>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px">
+      <div class="pill">
+        <svg width="16" height="16" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="2" fill="#ffd77f"></rect><rect x="0" y="2" width="7" height="2" fill="#ffd77f"></rect><rect x="1" y="4" width="5" height="1" fill="#ffd77f"></rect><rect x="1" y="5" width="2" height="2" fill="#ffd77f"></rect><rect x="4" y="5" width="2" height="2" fill="#ffd77f"></rect></svg>
+        <span class="n" style="font-size: 10px; color: #ffd77f">4.62</span>
+      </div>
+      <div class="pill" aria-label="夜晚储备 6/8，再攒 1 晚还要 42 分钟">
+        <svg width="16" height="16" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="#c9d2ff"></rect><rect x="1" y="1" width="2" height="5" fill="#c9d2ff"></rect><rect x="0" y="2" width="1" height="3" fill="#c9d2ff"></rect><rect x="2" y="6" width="3" height="1" fill="#c9d2ff"></rect><rect x="3" y="5" width="2" height="1" fill="#c9d2ff"></rect></svg>
+        <span class="n" style="font-size: 10px">6/8</span>
+        <span class="n" style="font-size: 8px; color: #8c92b8">42:00</span>
+      </div>
+      <div class="pill" style="flex: 1; min-width: 0; justify-content: flex-start">
+        <svg width="16" height="16" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="7" fill="#e6f0ff"></rect><rect x="0" y="3" width="7" height="1" fill="#e6f0ff"></rect><rect x="1" y="1" width="1" height="1" fill="#e6f0ff"></rect><rect x="5" y="1" width="1" height="1" fill="#e6f0ff"></rect><rect x="1" y="5" width="1" height="1" fill="#e6f0ff"></rect><rect x="5" y="5" width="1" height="1" fill="#e6f0ff"></rect></svg>
+        <span style="font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">明晚小雪 · 单量<b style="color: #ffd77f; font-weight: 400">↑</b> · 热点酒吧街</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="px" aria-label="本章任务" style="position: absolute; left: 10px; top: 116px; width: 168px; padding: 8px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; background: rgba(26,31,56,.94)">
+    <span class="t" style="font-size: 15px; color: #ffb02e; line-height: 1">第3章 · 调度台</span>
+    <span style="font-size: 11px; line-height: 1.4">平均接驾 &lt; 20 分钟<br><span style="color: #8c92b8">昨晚 23 分钟</span></span>
+    <div style="display: flex; gap: 4px" aria-label="完成 1/3 晚">
+      <span style="flex: 1; height: 10px; background: #ffb02e; border: 2px solid #05060c"></span>
+      <span style="flex: 1; height: 10px; background: #05060c; border: 2px solid #3d4675"></span>
+      <span style="flex: 1; height: 10px; background: #05060c; border: 2px solid #3d4675"></span>
+    </div>
+  </section>
+
+  <nav aria-label="功能" style="position: absolute; right: 12px; top: 120px; display: flex; flex-direction: column; gap: 14px">
+    <button class="sbtn side t" aria-label="运营活动，开着 2 个">
+      <svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="3" width="2" height="2" fill="#ffd77f"></rect><rect x="2" y="2" width="1" height="4" fill="#ffd77f"></rect><rect x="3" y="1" width="1" height="6" fill="#ffd77f"></rect><rect x="4" y="0" width="1" height="8" fill="#ffd77f"></rect><rect x="6" y="2" width="1" height="1" fill="#ece8f7"></rect><rect x="6" y="5" width="1" height="1" fill="#ece8f7"></rect><rect x="7" y="3" width="1" height="2" fill="#ece8f7"></rect></svg>活动
+      <span class="dot n" style="background: #43d3c8; color: #05060c">2</span>
+    </button>
+    <button class="sbtn side t" aria-label="采购">
+      <svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="8" height="2" fill="#ff5d6c"></rect><rect x="1" y="1" width="1" height="2" fill="#ece8f7"></rect><rect x="3" y="1" width="1" height="2" fill="#ece8f7"></rect><rect x="5" y="1" width="1" height="2" fill="#ece8f7"></rect><rect x="7" y="1" width="1" height="2" fill="#ece8f7"></rect><rect x="1" y="3" width="6" height="5" fill="#8a6a4a"></rect><rect x="3" y="5" width="2" height="3" fill="#2a1700"></rect></svg>采购
+    </button>
+    <button class="sbtn side t" aria-label="排行">
+      <svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="0" width="6" height="1" fill="#ffd34a"></rect><rect x="1" y="1" width="6" height="3" fill="#ffd34a"></rect><rect x="0" y="1" width="1" height="2" fill="#ffd34a"></rect><rect x="7" y="1" width="1" height="2" fill="#ffd34a"></rect><rect x="2" y="4" width="4" height="1" fill="#c49a10"></rect><rect x="3" y="5" width="2" height="1" fill="#c49a10"></rect><rect x="2" y="6" width="4" height="2" fill="#8a6a4a"></rect></svg>排行
+    </button>
+    <button class="sbtn side t" aria-label="战报，1 条未读">
+      <svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="0" width="6" height="8" fill="#e8dcc0"></rect><rect x="0" y="0" width="8" height="1" fill="#b89c6a"></rect><rect x="0" y="7" width="8" height="1" fill="#b89c6a"></rect><rect x="2" y="2" width="4" height="1" fill="#6a5a40"></rect><rect x="2" y="4" width="4" height="1" fill="#6a5a40"></rect></svg>战报
+      <span class="dot n">1</span>
+    </button>
+  </nav>
+
+  <section class="px" aria-label="调度员小周说" style="position: absolute; left: 10px; right: 10px; top: 616px; padding: 12px 10px 10px 86px; min-height: 108px; box-sizing: border-box; background: rgba(16,20,42,.97)">
+    <div style="position: absolute; left: 8px; top: -14px; width: 68px; height: 68px; box-sizing: border-box; background: #2a3160; border: 3px solid #05060c; box-shadow: inset 0 0 0 2px #ffb02e">
+      <svg width="62" height="62" viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="调度员小周的像素头像">
+        <rect x="0" y="0" width="16" height="16" fill="#2a3160"></rect>
+        <rect x="4" y="2" width="8" height="3" fill="#2b1d14"></rect><rect x="3" y="3" width="1" height="4" fill="#2b1d14"></rect><rect x="12" y="3" width="1" height="4" fill="#2b1d14"></rect>
+        <rect x="4" y="5" width="8" height="5" fill="#f1c27d"></rect><rect x="4" y="4" width="8" height="1" fill="#2b1d14"></rect>
+        <rect x="5" y="6" width="2" height="1" fill="#05060c"></rect><rect x="9" y="6" width="2" height="1" fill="#05060c"></rect>
+        <rect x="7" y="8" width="2" height="1" fill="#b5654a"></rect>
+        <rect x="2" y="4" width="1" height="4" fill="#43d3c8"></rect><rect x="2" y="3" width="2" height="1" fill="#43d3c8"></rect><rect x="3" y="8" width="2" height="1" fill="#43d3c8"></rect>
+        <rect x="3" y="11" width="10" height="5" fill="#ffb02e"></rect><rect x="6" y="10" width="4" height="2" fill="#f1c27d"></rect><rect x="7" y="11" width="2" height="5" fill="#c47a0e"></rect>
+      </svg>
+    </div>
+    <div style="position: absolute; left: 86px; top: -12px; background: #ffb02e; color: #2a1700; border: 3px solid #05060c; padding: 1px 8px; font-size: 12px" class="t">调度员小周</div>
+    <span class="n" style="position: absolute; right: 10px; top: 8px; font-size: 8px; color: #8c92b8">1/2</span>
+    <p style="margin: 6px 0 10px; font-size: 13px; line-height: 1.55">老板，昨晚有单迟到 25 分钟，客人在差评边上。要不要送张 ¥15 的券安抚一下？</p>
+    <div style="display: flex; gap: 8px">
+      <button class="gbtn t" style="flex: 1; min-height: 40px; font-size: 16px">送券 ¥15</button>
+      <button class="sbtn t" style="flex: 1; min-height: 40px; font-size: 16px">不管它</button>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 10px; right: 10px; bottom: 14px; display: flex; gap: 10px; align-items: flex-end">
+    <button class="sbtn t" aria-label="一次跑完 6 晚，拍板全按默认" style="width: 84px; height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px">
+      <span>跑完</span><span class="n" style="font-size: 11px; color: #ffd77f">×6</span>
+    </button>
+    <button class="gbtn" style="flex: 1; height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+      <span class="t" style="font-size: 28px; line-height: 1; letter-spacing: .12em">开始今晚</span>
+      <span style="font-size: 11px; color: #6a3f00">消耗 1 晚储备 · 开车不玩，接单不玩</span>
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

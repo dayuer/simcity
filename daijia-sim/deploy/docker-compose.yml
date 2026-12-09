@@ -1,0 +1,80 @@
+# sim（夜鹰代驾游戏服务）生产编排：一个 compose 项目，装在主机 /opt/sim。
+# 由 deploy/release.sh 发布（会把本文件复制到 /opt/sim）；不要在主机上手改。
+#   启停：cd /opt/sim && docker compose up -d / docker compose down（不要加 -v）
+#   数据：/opt/sim/data/postgres（PostgreSQL 17）；备份 /opt/sim/data/backups（backup.sh，cron 每天 03:10）
+# 对外：https://sim.yaodriver.com，由本项目的 proxy 容器（Caddy，自动申请并续期证书，配置见 Caddyfile）
+# 占宿主机 80/443，转发到容器 sim-server:8080。主机上不装 nginx/certbot，全部在容器里。
+name: sim
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: sim
+      POSTGRES_DB: sim
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - /opt/sim/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sim", "-d", "sim"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  server:
+    image: ${SIM_IMAGE:?} # release.sh 传入 sim-server:<提交>
+    container_name: sim-server
+    restart: unless-stopped
+    logging: *logging
+    user: "10001:10001"
+    environment:
+      DATABASE_URL: postgres://sim:${DB_PASSWORD:?}@db:5432/sim
+      LISTEN: 0.0.0.0:8080
+      METRICS_LISTEN: 0.0.0.0:9100 # 仅 ops-net 内可达，不发布到宿主机
+      ORIGIN: ${ORIGIN:?}
+      RECOVERY_PEPPER: ${RECOVERY_PEPPER:?}
+      RUST_LOG: ${RUST_LOG:-info}
+      # 小游戏微信登录：AppSecret 只放主机上的 /opt/sim/.env，不进仓库；不设则 /api/auth/wx 返回 503
+      WX_APP_ID: ${WX_APP_ID:-}
+      WX_APP_SECRET: ${WX_APP_SECRET:-}
+      # GM 内网接口（只走 ops-net，不发布到宿主机）
+      GM_LISTEN: 0.0.0.0:8081
+      GM_SECRET: ${GM_SECRET:-}
+      GM_RESTORE_MAX_NIGHTS: ${GM_RESTORE_MAX_NIGHTS:-10}
+      CMD_HISTORY_DAYS: ${CMD_HISTORY_DAYS:-30}
+    networks:
+      - default
+      - ops-net
+    depends_on:
+      db:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2-alpine
+    container_name: sim-proxy
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      OPS_ALLOW_IPS: ${OPS_ALLOW_IPS:-127.0.0.1/32}
+    networks:
+      - default
+      - ops-net
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /opt/sim/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/sim/data/caddy:/data # 证书和 ACME 账号，丢了会重新申请
+    depends_on:
+      - server
+
+networks:
+  default:
+  ops-net:
+    external: true

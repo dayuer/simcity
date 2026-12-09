@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<title>全城爆单之超级代驾</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="44%" r="72%"><stop offset="0" stop-color="#28337a"/><stop offset=".6" stop-color="#151a3f"/><stop offset="1" stop-color="#0a0b14"/></radialGradient>
+<radialGradient id="outer" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#ff8a2b"/><stop offset="1" stop-color="#ff4d3a"/></radialGradient>
+<radialGradient id="inner" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3a8"/><stop offset=".55" stop-color="#ffd24a"/><stop offset="1" stop-color="#ffb02e"/></radialGradient>
+<linearGradient id="pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e8f2"/></linearGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<polygon points="512.0,88.0 574.0,178.1 665.8,118.6 688.7,225.6 796.3,205.7 776.4,313.3 883.4,336.2 823.9,428.0 914.0,490.0 823.9,552.0 883.4,643.8 776.4,666.7 796.3,774.3 688.7,754.4 665.8,861.4 574.0,801.9 512.0,892.0 450.0,801.9 358.2,861.4 335.3,754.4 227.7,774.3 247.6,666.7 140.6,643.8 200.1,552.0 110.0,490.0 200.1,428.0 140.6,336.2 247.6,313.3 227.7,205.7 335.3,225.6 358.2,118.6 450.0,178.1" fill="url(#outer)"/>
+<polygon points="580.7,144.8 619.9,229.5 707.6,197.3 711.4,290.6 804.7,294.4 772.5,382.1 857.2,421.3 794.0,490.0 857.2,558.7 772.5,597.9 804.7,685.6 711.4,689.4 707.6,782.7 619.9,750.5 580.7,835.2 512.0,772.0 443.3,835.2 404.1,750.5 316.4,782.7 312.6,689.4 219.3,685.6 251.5,597.9 166.8,558.7 230.0,490.0 166.8,421.3 251.5,382.1 219.3,294.4 312.6,290.6 316.4,197.3 404.1,229.5 443.3,144.8 512.0,208.0" fill="url(#inner)"/>
+<ellipse cx="512" cy="798" rx="78" ry="18" fill="#7a1d12" opacity=".35"/>
+<path d="M512 790 C432 680 336 580 336 450 A176 176 0 1 1 688 450 C688 580 592 680 512 790Z" fill="url(#pin)" stroke="#0a0b14" stroke-width="18" stroke-linejoin="round"/>
+<g fill="none" stroke="#1d2a5c" stroke-linecap="round">
+<circle cx="512" cy="450" r="106" stroke-width="30"/>
+<path d="M406 456 L472 456 M552 456 L618 456 M512 496 L512 556" stroke-width="28"/>
+</g>
+<circle cx="512" cy="456" r="42" fill="#ff4d3a" stroke="#1d2a5c" stroke-width="10"/>
+<circle cx="500" cy="444" r="11" fill="#ffffff" opacity=".85"/>
+</svg>

@@ -1,0 +1,159 @@
+// 因果体检清单（规格 docs/superpowers/specs/2026-11-29-balance-causality-probe-design.md §5–§6）。
+// lever.a / lever.b：字段 → 值，字段见 crates/balance/src/policy.rs 的 Policy::set；
+// 运营手段写 "op:<key>": "on" | "off"。这里不写任何玩法数值，数值都在 config/games/daijia.jsonc。
+// 出处的 K 编号见 docs/knowledge/游戏内容映射.md。
+[
+  {
+    "id": "take-up",
+    "title": "抽成调高",
+    "source": "K46 司机流失三原因；K57 管理靠引导不靠罚",
+    "lever": { "a": { "take": 1 }, "b": { "take": 3 } },
+    "from_night": 20,
+    "window": 20,
+    "expect": [
+      { "metric": "company_per_order", "dir": "up", "role": "benefit" },
+      { "metric": "quits", "dir": "up", "role": "cost" }
+    ]
+  },
+  {
+    "id": "plan-premium",
+    "title": "价格方案：实惠换尊享",
+    "source": "K49 价格切换点；K29 特惠计费",
+    "lever": { "a": { "fare_plan": 0 }, "b": { "fare_plan": 2 } },
+    "from_night": 20,
+    "window": 20,
+    "expect": [
+      { "metric": "gross_per_order", "dir": "up", "role": "benefit" },
+      { "metric": "done", "dir": "down", "role": "cost" }
+    ]
+  },
+  // surge 第 3 阶段（区级公司，ch=2）才解锁，第 20 晚全报 OpLocked，调到第 100 晚起测
+  {
+    "id": "surge-on",
+    "title": "开涨价",
+    "source": "K21 景气与淡季",
+    "lever": { "a": { "op:surge": "off" }, "b": { "op:surge": "on" } },
+    "from_night": 100,
+    "window": 20,
+    "expect": [
+      { "metric": "gross_per_order", "dir": "up", "role": "benefit" },
+      { "metric": "done", "dir": "down", "role": "cost" }
+    ]
+  },
+  // peak 第 5 阶段（江城巨头，ch=4，中位 30–60 周达成）才解锁，第 20/200 晚全报 OpLocked，调到第 420 晚起测（部分种子尚未进第 5 阶段或已破产）
+  {
+    "id": "peak-on",
+    "title": "开高峰补贴",
+    "source": "K24 报单 KPI 与奖励；K57 管理靠引导不靠罚",
+    "lever": { "a": { "op:peak": "off" }, "b": { "op:peak": "on" } },
+    "from_night": 420,
+    "window": 20,
+    "expect": [
+      { "metric": "quits", "dir": "down", "role": "benefit" },
+      { "metric": "company_per_order", "dir": "down", "role": "cost" }
+    ]
+  },
+  // 押金不影响招人花费 hire_spend，只作用于窗口内新招司机的离职/挖角概率；第 20/65/120/260 晚均 100% 未施加，改为第 2 晚建队招人期起测（20 晚内仍仅少数种子触发离职差异）
+  {
+    "id": "deposit-on",
+    "title": "招人收押金",
+    "source": "K46 司机流失三原因",
+    "lever": { "a": { "deposit": false }, "b": { "deposit": true } },
+    "from_night": 2,
+    "window": 20,
+    "expect": [
+      { "metric": "quits", "dir": "down", "role": "benefit" },
+      { "metric": "hire_spend", "dir": "up", "role": "cost" }
+    ]
+  },
+  // 机器人仅在进入第 3 阶段（ch>=2）后才培训且默认 train_to=4.8；第 20 晚尚未到 ch=2，过晚则前缀已全部训满，调到第 60 晚卡进入 ch=2 的窗口起测
+  {
+    "id": "train-high",
+    "title": "把司机培训到高星级",
+    "source": "K46 司机流失三原因（培训）",
+    "lever": { "a": { "train_to": 4.0 }, "b": { "train_to": 4.8 } },
+    "from_night": 60,
+    "window": 20,
+    "expect": [
+      { "metric": "complaints", "dir": "down", "role": "benefit" },
+      { "metric": "train_spend", "dir": "up", "role": "cost" }
+    ]
+  },
+  // 默认机器人 dashcam=true 且第 1 阶段即解锁，第 20 晚前前缀已买完且装备不可撤销，改为第 2 晚起测
+  {
+    "id": "dashcam",
+    "title": "买行车记录仪",
+    "source": "K35 车辆细节、放车拍照",
+    "lever": { "a": { "dashcam": false }, "b": { "dashcam": true } },
+    "from_night": 2,
+    "window": 20,
+    "expect": [
+      { "metric": "accident_paid", "dir": "down", "role": "benefit" },
+      { "metric": "net", "dir": "down", "role": "cost" }
+    ]
+  },
+  {
+    "id": "insurance-on",
+    "title": "买代驾责任险",
+    "source": "K42 出险的全成本；K43 保险常识",
+    "lever": { "a": { "insurance": false }, "b": { "insurance": true } },
+    "from_night": 20,
+    "window": 20,
+    "expect": [
+      { "metric": "accident_paid", "dir": "down", "role": "benefit" },
+      { "metric": "ins", "dir": "up", "role": "cost" }
+    ]
+  },
+  {
+    "id": "overhire",
+    "title": "车队招得过多",
+    "source": "K15 供大于求；K46 司机流失三原因（空驶）",
+    "lever": { "a": { "fleet_extra": 0 }, "b": { "fleet_extra": 6 } },
+    "from_night": 20,
+    "window": 20,
+    "expect": [
+      { "metric": "starved", "dir": "up", "role": "cost" },
+      { "metric": "quits", "dir": "up", "role": "cost" }
+    ]
+  },
+  // member 和 recall 第 4 阶段（连锁品牌，ch=3）才解锁，第 20 晚全报 OpLocked，调到第 180 晚起测
+  {
+    "id": "member-recall",
+    "title": "开会员和老客召回",
+    "source": "K52 淡季自救；K53 推广",
+    "lever": {
+      "a": { "op:member": "off", "op:recall": "off" },
+      "b": { "op:member": "on", "op:recall": "on" }
+    },
+    "from_night": 180,
+    "window": 20,
+    "expect": [
+      { "metric": "keep", "dir": "up", "role": "benefit" },
+      { "metric": "ops_cost", "dir": "up", "role": "cost" }
+    ]
+  },
+  {
+    "id": "coupon-on",
+    "title": "开新人券",
+    "source": "K52 淡季自救",
+    "lever": { "a": { "op:coupon": "off" }, "b": { "op:coupon": "on" } },
+    "from_night": 20,
+    "window": 20,
+    "expect": [
+      { "metric": "users_new", "dir": "up", "role": "benefit" },
+      { "metric": "ops_cost", "dir": "up", "role": "cost" }
+    ]
+  },
+  {
+    "id": "no-remote",
+    "title": "司机不接偏远单",
+    "source": "K27 返程费、跨城费",
+    "lever": { "a": { "no_remote": false }, "b": { "no_remote": true } },
+    "from_night": 20,
+    "window": 20,
+    "expect": [
+      { "metric": "stranded", "dir": "down", "role": "benefit" },
+      { "metric": "lost", "dir": "up", "role": "cost" }
+    ]
+  }
+]

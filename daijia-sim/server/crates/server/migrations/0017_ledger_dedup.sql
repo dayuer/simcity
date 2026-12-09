@@ -1,0 +1,3 @@
+ALTER TABLE ledger
+    ADD COLUMN dedup_key TEXT UNIQUE,
+    ADD COLUMN voided_by_restore BOOLEAN NOT NULL DEFAULT FALSE;

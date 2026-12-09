@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>车行</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=ZCOOL+QingKe+HuangYou&amp;display=swap">
+<style>
+body{margin:0;background:#0c0d18}
+.map{position:absolute;left:-122px;top:0;width:634px;height:845px;image-rendering:pixelated;image-rendering:crisp-edges}
+.px{background:#1a1f38;border:3px solid #05060c;box-shadow:inset 0 0 0 2px #3d4675,0 4px 0 rgba(0,0,0,.55)}
+.pill{background:#10142a;border:3px solid #05060c;box-shadow:inset 0 0 0 2px #2c335a,0 3px 0 rgba(0,0,0,.55);display:flex;align-items:center;gap:6px;padding:0 10px 0 6px;height:34px;box-sizing:border-box}
+.n{font-family:"Press Start 2P",ui-monospace,monospace;letter-spacing:0}
+.t{font-family:"ZCOOL QingKe HuangYou","PingFang SC",sans-serif;letter-spacing:.04em}
+.gbtn{background:#ffb02e;color:#2a1700;border:3px solid #2a1700;box-shadow:inset 0 -6px 0 #c47a0e,inset 0 3px 0 #ffe2a3,0 5px 0 #05060c;cursor:pointer}
+.sbtn{background:#2a3160;color:#ece8f7;border:3px solid #05060c;box-shadow:inset 0 -5px 0 #1a1f3d,inset 0 3px 0 #4a548f,0 4px 0 #05060c;cursor:pointer}
+.card{background:#232a52;border:3px solid #05060c;box-shadow:inset 0 0 0 2px #3d4675,0 4px 0 #05060c;padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.icon{width:56px;height:56px;box-sizing:border-box;background:#10142a;border:3px solid #05060c;display:flex;align-items:center;justify-content:center}
+.tab{flex:1;height:40px;font-size:17px;padding:0}
+button{font:inherit;color:inherit;margin:0}
+button:focus-visible{outline:3px solid #ffd77f;outline-offset:2px}
+a{color:#ffd77f}a:hover{color:#ffb02e}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #000; color: #ece8f7; font-family: 'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif; font-size: 13px">
+  <img class="map" src="/_blob/62905a76c7be25be0183f74f7857b15f" alt="">
+  <div style="position: absolute; inset: 0; background: rgba(5,6,12,.72)"></div>
+
+  <section class="px" aria-label="车行" style="position: absolute; left: 10px; right: 10px; top: 58px; bottom: 16px; padding: 30px 12px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; background: #161b33">
+    <div class="t" style="position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: #ff5d6c; color: #fff; border: 3px solid #05060c; box-shadow: inset 0 -5px 0 #b8323f, 0 4px 0 #05060c; padding: 6px 28px; font-size: 24px; white-space: nowrap; text-shadow: 2px 2px 0 #7a1f2a">车 行</div>
+    <button class="sbtn t" aria-label="关闭车行" style="position: absolute; right: -6px; top: -20px; width: 40px; height: 40px; font-size: 20px; padding: 0">×</button>
+
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <span style="font-size: 12px; color: #8c92b8">账上</span>
+      <div class="pill">
+        <svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#ffd34a"></rect><rect x="1" y="1" width="6" height="1" fill="#ffd34a"></rect><rect x="0" y="2" width="8" height="4" fill="#ffd34a"></rect><rect x="1" y="6" width="6" height="1" fill="#ffd34a"></rect><rect x="2" y="7" width="4" height="1" fill="#c49a10"></rect><rect x="3" y="2" width="2" height="4" fill="#c49a10"></rect></svg>
+        <span class="n" style="font-size: 12px; color: #7be08a">12,480</span>
+      </div>
+    </div>
+
+    <div role="tablist" aria-label="分类" style="display: flex; gap: 6px">
+      <button class="gbtn tab t" role="tab" aria-selected="true">系统</button>
+      <button class="sbtn tab t" role="tab" aria-selected="false">装备</button>
+      <button class="sbtn tab t" role="tab" aria-selected="false">司机</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div class="card">
+        <div class="icon"><svg width="40" height="40" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="2" width="2" height="8" fill="#8c92b8"></rect><rect x="3" y="8" width="4" height="2" fill="#8c92b8"></rect><rect x="4" y="0" width="2" height="2" fill="#43d3c8"></rect><rect x="1" y="1" width="1" height="3" fill="#43d3c8"></rect><rect x="8" y="1" width="1" height="3" fill="#43d3c8"></rect><rect x="0" y="0" width="1" height="5" fill="#2a8f88"></rect><rect x="9" y="0" width="1" height="5" fill="#2a8f88"></rect></svg></div>
+        <span class="t" style="font-size: 17px">智能派单</span>
+        <span style="font-size: 11px; color: #a3a8c8; text-align: center; line-height: 1.4">没人管的单<br>2 分钟自动派</span>
+        <span class="t" style="font-size: 15px; color: #43d3c8; border: 3px solid #43d3c8; padding: 2px 10px; transform: rotate(-6deg); margin-top: 4px">已拥有</span>
+      </div>
+      <div class="card">
+        <div class="icon"><svg width="40" height="40" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="0" width="2" height="2" fill="#ffd34a"></rect><rect x="3" y="2" width="4" height="2" fill="#ffb02e"></rect><rect x="2" y="4" width="6" height="3" fill="#ff5d6c"></rect><rect x="3" y="7" width="4" height="2" fill="#b8323f"></rect><rect x="4" y="5" width="2" height="2" fill="#ffd34a"></rect></svg></div>
+        <span class="t" style="font-size: 17px">热区预测</span>
+        <span style="font-size: 11px; color: #a3a8c8; text-align: center; line-height: 1.4">空闲司机去<br>最火的商圈蹲单</span>
+        <span class="t" style="font-size: 15px; color: #43d3c8; border: 3px solid #43d3c8; padding: 2px 10px; transform: rotate(-6deg); margin-top: 4px">已拥有</span>
+      </div>
+      <div class="card" style="box-shadow: inset 0 0 0 2px #ffb02e, 0 4px 0 #05060c">
+        <span class="t" style="position: absolute; left: -6px; top: -12px; background: #ffd34a; color: #2a1700; border: 3px solid #05060c; padding: 0 6px; font-size: 13px">推荐</span>
+        <div class="icon"><svg width="40" height="40" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="8" height="9" fill="#e8dcc0"></rect><rect x="3" y="0" width="4" height="2" fill="#8c92b8"></rect><rect x="2" y="3" width="1" height="1" fill="#43d3c8"></rect><rect x="4" y="3" width="4" height="1" fill="#6a5a40"></rect><rect x="2" y="5" width="1" height="1" fill="#43d3c8"></rect><rect x="4" y="5" width="4" height="1" fill="#6a5a40"></rect><rect x="2" y="7" width="1" height="1" fill="#ff5d6c"></rect><rect x="4" y="7" width="4" height="1" fill="#6a5a40"></rect></svg></div>
+        <span class="t" style="font-size: 17px">司管</span>
+        <span style="font-size: 11px; color: #a3a8c8; text-align: center; line-height: 1.4">累到 70% 自己去歇<br>歇好了回热区</span>
+        <button class="gbtn" style="width: 100%; height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px">
+          <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#2a1700"></rect><rect x="1" y="1" width="6" height="6" fill="#2a1700"></rect><rect x="0" y="2" width="8" height="4" fill="#2a1700"></rect><rect x="2" y="7" width="4" height="1" fill="#2a1700"></rect><rect x="3" y="2" width="2" height="4" fill="#ffd34a"></rect></svg>
+          <span class="n" style="font-size: 11px">3,000</span>
+        </button>
+      </div>
+      <div class="card">
+        <div class="icon"><svg width="40" height="40" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="8" height="7" fill="#3d4675"></rect><rect x="2" y="4" width="2" height="1" fill="#ffd77f"></rect><rect x="6" y="4" width="2" height="1" fill="#ffd77f"></rect><rect x="2" y="6" width="2" height="1" fill="#ffd77f"></rect><rect x="6" y="6" width="2" height="1" fill="#5a5f86"></rect><rect x="4" y="8" width="2" height="2" fill="#05060c"></rect><rect x="4" y="0" width="1" height="3" fill="#8c92b8"></rect><rect x="5" y="0" width="2" height="1" fill="#ff5d6c"></rect></svg></div>
+        <span class="t" style="font-size: 17px">调度中心</span>
+        <span style="font-size: 11px; color: #a3a8c8; text-align: center; line-height: 1.4">VIP、长途单<br>也自动派</span>
+        <button class="gbtn" style="width: 100%; height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px">
+          <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#2a1700"></rect><rect x="1" y="1" width="6" height="6" fill="#2a1700"></rect><rect x="0" y="2" width="8" height="4" fill="#2a1700"></rect><rect x="2" y="7" width="4" height="1" fill="#2a1700"></rect><rect x="3" y="2" width="2" height="4" fill="#ffd34a"></rect></svg>
+          <span class="n" style="font-size: 11px">6,000</span>
+        </button>
+      </div>
+    </div>
+
+    <div style="flex: 1"></div>
+
+    <div class="px" style="display: flex; align-items: center; gap: 10px; padding: 8px; background: #2a1f14; box-shadow: inset 0 0 0 2px #8a6a4a, 0 4px 0 rgba(0,0,0,.55)">
+      <div class="icon" style="width: 48px; height: 48px"><svg width="34" height="34" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="4" height="2" fill="#ffb02e"></rect><rect x="2" y="2" width="4" height="2" fill="#f1c27d"></rect><rect x="1" y="4" width="6" height="4" fill="#43d3c8"></rect><rect x="3" y="2" width="1" height="1" fill="#05060c"></rect><rect x="5" y="2" width="1" height="1" fill="#05060c"></rect></svg></div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <span class="t" style="font-size: 16px">招一个司机 <span class="n" style="font-size: 9px; color: #8c92b8">8/12</span></span>
+        <span style="font-size: 11px; color: #d8c8a8">明晚单多，小周说要 9 个人</span>
+      </div>
+      <button class="gbtn" style="width: 92px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px">
+        <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#2a1700"></rect><rect x="1" y="1" width="6" height="6" fill="#2a1700"></rect><rect x="0" y="2" width="8" height="4" fill="#2a1700"></rect><rect x="2" y="7" width="4" height="1" fill="#2a1700"></rect><rect x="3" y="2" width="2" height="4" fill="#ffd34a"></rect></svg>
+        <span class="n" style="font-size: 11px">600</span>
+      </button>
+    </div>
+    <span style="font-size: 11px; color: #8c92b8; text-align: center">买完账上不够今晚开销（¥140）时会先问你一次</span>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

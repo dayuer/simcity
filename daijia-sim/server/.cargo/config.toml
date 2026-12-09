@@ -1,0 +1,5 @@
+# ts-rs：由 Rust 类型导出的 TypeScript 接口类型写到 apps/web/src/games/daijia/core/api/gen
+[env]
+TS_RS_EXPORT_DIR = { value = "../apps/web/src/games/daijia/core/api/gen", relative = true }
+# i64 导出为 TypeScript number（钱是整数元，时间是 Unix 毫秒，都在 JS 安全整数范围内）
+TS_RS_LARGE_INT = "number"

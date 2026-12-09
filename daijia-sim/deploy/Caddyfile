@@ -1,0 +1,36 @@
+# sim.yaodriver.com → sim-server:8080。证书由 Caddy 自动申请和续期（需要 80/443 对外可达、域名已解析到本机）。
+# 由 deploy/remote.sh 复制到 /opt/sim/Caddyfile；不要在主机上手改。
+sim.yaodriver.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 256KB # 与服务端一致
+	}
+	reverse_proxy server:8080 {
+		# 覆盖客户端自带的 X-Real-IP，客户端无法伪造（服务端限流依赖它）
+		header_up X-Real-IP {remote_host}
+		transport http {
+			response_header_timeout 75s
+		}
+	}
+}
+
+# ops.yaodriver.com → ops-hub:8090，/grafana/* → ops-grafana:3000（仅放行 OPS_ALLOW_IPS，其余 403）
+ops.yaodriver.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	@allowed remote_ip {$OPS_ALLOW_IPS:127.0.0.1/32}
+	handle @allowed {
+		handle /grafana/* {
+			reverse_proxy ops-grafana:3000 {
+				header_up X-Real-IP {remote_host}
+			}
+		}
+		reverse_proxy ops-hub:8090 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+	handle {
+		respond 403
+	}
+}

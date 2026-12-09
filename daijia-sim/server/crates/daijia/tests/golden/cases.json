@@ -1,0 +1,65 @@
+{
+  "sim_version": 63,
+  "cases": [
+    {
+      "name": "idle_seed_1",
+      "seed": 1,
+      "inputs": [],
+      "state_hash": "4410efce86eb2b6b",
+      "night_hash": "2fa040c5def43888"
+    },
+    {
+      "name": "call_zone_and_rest",
+      "seed": 42,
+      "inputs": [
+        {
+          "type": "callZone",
+          "tick": 12,
+          "lot": 7
+        },
+        {
+          "type": "rest",
+          "tick": 400,
+          "driver": 1
+        },
+        {
+          "type": "decide",
+          "tick": 600,
+          "choice": 0
+        }
+      ],
+      "state_hash": "62676a034bbc5b89",
+      "night_hash": "ee713016f22aa8b0"
+    },
+    {
+      "name": "rests_and_decide",
+      "seed": 20261119,
+      "inputs": [
+        {
+          "type": "rest",
+          "tick": 100,
+          "driver": 2
+        },
+        {
+          "type": "rest",
+          "tick": 1200,
+          "driver": 3
+        },
+        {
+          "type": "decide",
+          "tick": 900,
+          "choice": 1
+        }
+      ],
+      "state_hash": "64ecc2cf2419d15d",
+      "night_hash": "17ee2590d7af1836"
+    },
+    {
+      "name": "busy_weekend_seed_777",
+      "seed": 777,
+      "inputs": [],
+      "state_hash": "2d72f55c052a4ed8",
+      "night_hash": "290cfccff50277fd"
+    }
+  ]
+}

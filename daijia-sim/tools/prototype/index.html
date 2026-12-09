@@ -1,0 +1,1806 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>夜鹰代驾</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/Normal/MiSansVF.min.css">
+<style>
+/* Layout: one phone column — HUD strip, pixel city map at an integer device-pixel scale, dispatch console below. */
+:root{
+  --ink:#0c0d18; --panel:#151a2c; --panel2:#1e2440; --line:#333b63; --text:#ece8f7; --dim:#8c92b8;
+  --amber:#ffb02e; --amber-d:#b8720c; --amber-l:#ffd77f; --teal:#43d3c8; --red:#ff5d6c; --green:#7be08a; --onamber:#2a1700;
+  --f-disp:"MiSans VF","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --f-num:"MiSans VF",ui-monospace,Menlo,monospace;
+  --f-body:"MiSans VF","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--text);font-family:var(--f-body);font-size:13px;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:6px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* HUD */
+.hud{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px}
+.brand{white-space:nowrap;font-family:var(--f-disp);font-size:22px;color:var(--amber);line-height:1;letter-spacing:.04em;text-shadow:2px 2px 0 #3a2200}
+.when{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;justify-content:center;color:var(--dim);font-size:12px;white-space:nowrap;min-width:0}
+.when b{color:var(--text);font-family:var(--f-num);font-size:16px;font-weight:400}
+.money{display:flex;gap:10px;align-items:baseline;grid-column:1/3;white-space:nowrap}
+.money .cash{font-family:var(--f-num);font-size:17px;color:var(--green)}
+.money .cash.neg{color:var(--red)}
+.money .rate{font-family:var(--f-num);font-size:14px;color:var(--amber-l)}
+.money .goal{color:var(--dim);font-size:11px}
+.speed{display:flex;gap:4px;grid-row:1/3;grid-column:3}
+.speed{flex-direction:column}
+.speed .row{display:flex;gap:4px}
+.pbtn{min-width:34px;height:26px;padding:0 6px;background:var(--panel2);border:2px solid var(--line);font-family:var(--f-num);font-size:11px;color:var(--dim);
+  box-shadow:inset -2px -2px 0 rgba(0,0,0,.35)}
+.pbtn.on{background:var(--amber);border-color:var(--onamber);color:var(--onamber);box-shadow:inset -2px -2px 0 var(--amber-d),inset 2px 2px 0 var(--amber-l)}
+
+/* Map */
+#mapWrap{position:relative;display:flex;justify-content:center;flex:none}
+#cv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;border:2px solid var(--line);background:#000;touch-action:none}
+#toast{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(12,13,24,.88);border:2px solid var(--amber);color:var(--amber-l);
+  padding:4px 10px;font-size:12px;white-space:nowrap;pointer-events:none;transition:opacity .3s;opacity:0;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1}
+
+/* Console */
+#panel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.tick{padding:5px 8px;border-bottom:2px solid var(--line);font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.tick b{color:var(--amber-l);font-weight:400}
+#pbody{flex:1;min-height:0;overflow-y:auto;padding:6px 8px 8px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.sh{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--dim)}
+.sh b{font-family:var(--f-num);color:var(--text);font-weight:400}
+.sh .sp{flex:1}
+.tog{padding:2px 6px;border:2px solid var(--line);font-size:11px;color:var(--dim)}
+.tog.on{border-color:var(--teal);color:var(--teal)}
+.tog.skip{border-color:var(--amber);color:var(--amber)}
+.olist{display:flex;flex-direction:column;gap:4px}
+.orow{position:relative;display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;background:var(--panel2);border:2px solid var(--line);padding:4px 6px 6px;overflow:hidden}
+.orow .ov{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.orow .od{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.orow .of{grid-row:1/3;grid-column:2;align-self:center;font-family:var(--f-num);color:var(--amber-l);font-size:14px}
+.orow .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--green)}
+.orow.warn .bar{background:var(--amber)} .orow.hot .bar{background:var(--red)}
+.orow.hot{border-color:var(--red)}
+.empty{color:var(--dim);font-size:12px;line-height:1.6;margin:2px 0}
+.fc{display:flex;flex-direction:column;gap:2px;background:var(--panel2);border:2px solid var(--line);padding:7px 9px}
+.fc b{font-family:var(--f-disp);font-weight:400;font-size:17px;color:var(--teal)}
+.fc span{font-size:12px;color:var(--dim);line-height:1.5}
+.biz{display:flex;flex-wrap:wrap;gap:4px}
+.biz span{border:2px solid var(--line);padding:2px 6px;font-size:12px;color:var(--dim);white-space:nowrap}
+.biz b{font-family:var(--f-num);font-weight:400;margin-left:2px}
+.biz .up{border-color:var(--green);color:var(--text)} .biz .up b{color:var(--green)}
+.biz .down{border-color:#5a3440} .biz .down b{color:var(--red)}
+.deci{border:2px solid var(--amber);background:#2a2414;padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+.deci .dt{font-family:var(--f-disp);font-size:17px;color:var(--amber);display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.deci .dt span{font-family:var(--f-body);font-size:11px;color:var(--dim)}
+.deci p{margin:0;font-size:13px;line-height:1.5}
+.tag{display:inline-block;font-family:var(--f-num);font-size:9px;padding:1px 4px;margin-right:5px;vertical-align:1px;line-height:1.2}
+.tag.vip{background:#ffd34a;color:#2a1700} .tag.long{background:var(--teal);color:#062a28;font-family:var(--f-body);font-size:10px}
+.orow.vip{border-color:#b8952a} .orow.long{border-color:#2a8f88}
+.fc.rv{border-color:#8f6bff} .fc.rv b{color:#b9a4ff}
+.fc.hol{border-color:var(--amber)} .fc.hol b{color:var(--amber)}
+.st-away .dot{background:#5ad1ff}
+.seg.seg4{grid-template-columns:repeat(4,1fr)}
+.seg button[disabled]{opacity:.35;cursor:default}
+.opcat{font-size:11px;color:var(--amber-l);letter-spacing:.1em;margin-top:2px}
+.up.op.own em{color:var(--teal)}
+.mini{border:2px solid var(--line);padding:1px 6px;font-size:11px;color:var(--amber-l);white-space:nowrap}
+.mini[disabled]{color:#555a78}
+.choice{display:flex;flex-direction:column;gap:8px}
+.choice .btn,.choice .ghost{width:100%;text-align:center}
+.dchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.legend{display:flex;gap:10px;font-size:10px;color:var(--dim);flex-wrap:wrap}
+.legend .lg-f i{display:inline-block;width:10px;height:2px;background:var(--amber);vertical-align:3px;margin-right:4px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.dtile{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:1px 6px;text-align:left;background:var(--panel2);border:2px solid var(--line);padding:5px 7px 7px;overflow:hidden}
+.dtile .dn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dtile .dk{font-family:var(--f-num);color:var(--teal);font-size:15px}
+.dtile .dk small{font-size:9px;margin-left:2px;color:var(--dim)}
+.dtile .de{grid-column:1/3;color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtile i{position:absolute;left:0;bottom:0;height:2px;background:var(--amber)}
+.dtile.best{border-color:var(--amber)}
+.dtile.far{opacity:.55}
+.chip{position:relative;padding:3px 5px 5px;border:2px solid var(--line);background:var(--panel2);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;min-width:0}
+.chip i{position:absolute;left:0;bottom:0;height:2px;background:var(--amber)}
+.chip .dot{display:inline-block;width:6px;height:6px;margin-right:4px;vertical-align:1px;background:var(--dim)}
+.st-idle .dot,.st-returning .dot{background:var(--green)} .st-toPickup .dot{background:var(--teal)} .st-driving .dot{background:var(--amber)}
+.st-rest .dot{background:#9b8cff} .st-off .dot{background:#444a6a} .st-off{color:#5c6188}
+.card{display:flex;flex-direction:column;gap:6px}
+.ct{font-family:var(--f-disp);font-size:18px;line-height:1.2}
+.ct span{color:var(--amber)}
+.cm{color:var(--dim);font-size:12px}
+.cm b{color:var(--text);font-family:var(--f-num);font-weight:400}
+.drow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;text-align:left;background:var(--panel2);border:2px solid var(--line);padding:6px 8px}
+.drow b{font-weight:600}
+.drow span{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.drow span b{color:var(--teal);font-family:var(--f-num);font-weight:400}
+.drow em{font-style:normal;background:var(--amber);color:var(--onamber);padding:2px 8px;font-family:var(--f-disp);font-size:14px;box-shadow:inset -2px -2px 0 var(--amber-d)}
+.drow.far em{background:#6c6f86;color:#14151f;box-shadow:none}
+.meter{height:6px;background:#0b0d17;border:1px solid var(--line);position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--amber)}
+.meter.red i{background:var(--red)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{background:var(--amber);color:var(--onamber);font-family:var(--f-disp);font-size:16px;padding:6px 14px;border:2px solid var(--onamber);
+  box-shadow:inset -3px -3px 0 var(--amber-d),inset 3px 3px 0 var(--amber-l)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{background:#4a4e66;color:#22243a;box-shadow:none;border-color:#22243a;cursor:default}
+.ghost{border:2px solid var(--line);padding:5px 12px;color:var(--dim);font-family:var(--f-disp);font-size:15px}
+
+/* Modal */
+#modal{position:fixed;inset:0;z-index:20;background:rgba(6,7,14,.82);display:flex;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:460px;max-height:100%;overflow-y:auto;background:var(--panel);border:3px solid var(--amber);box-shadow:0 0 0 3px var(--onamber),6px 6px 0 3px #000;
+  padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+.sheet h2{margin:0;font-family:var(--f-disp);font-weight:400;font-size:26px;color:var(--amber);text-wrap:balance;line-height:1.15}
+.sheet h3{margin:4px 0 0;font-family:var(--f-disp);font-weight:400;font-size:17px;color:var(--amber-l);letter-spacing:.04em}
+.sheet p{margin:0;line-height:1.65;color:var(--text)}
+.sheet .sub{color:var(--dim);font-size:12px}
+/* 开场：星球大战式的黑底黄字，短句 */
+.sheet.sw{background:#000;border:2px solid #ffe81f;box-shadow:0 0 28px rgba(255,232,31,.25)}
+.sheet.sw .sw-title{font-family:var(--f-disp);font-size:36px;color:#ffe81f;text-align:center;letter-spacing:.14em;text-shadow:0 0 14px rgba(255,232,31,.55)}
+.sheet.sw .sw-ep{text-align:center;color:#ffe81f;font-size:12px;letter-spacing:.3em;margin:6px 0 22px;opacity:.85}
+.sheet.sw .sw-crawl{display:flex;flex-direction:column;gap:14px;padding:6px 0 18px}
+.sheet.sw .sw-crawl p{margin:0;text-align:center;color:#ffe81f;font-size:18px;line-height:1.7;font-weight:600}
+.sheet.sw .sw-note{text-align:center;color:#ffe81f;opacity:.75;margin-bottom:18px}
+.sheet.sw .btn{background:#ffe81f;color:#000;border-color:#ffe81f}
+.sheet.sw .ghost{border-color:#ffe81f;color:#ffe81f;background:#000}
+.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.how li{display:grid;grid-template-columns:22px 1fr;gap:6px;line-height:1.5}
+.how li::before{content:attr(data-n);font-family:var(--f-num);color:var(--onamber);background:var(--amber);height:20px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.ledger{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px}
+.ledger span:nth-child(even){font-family:var(--f-num);text-align:right}
+.ledger .tot{border-top:2px dashed var(--line);padding-top:5px;margin-top:2px;color:var(--amber-l)}
+.ledger.reveal span{opacity:0;animation:rise .28s ease-out forwards}
+.ledger.reveal .tot{animation:rise .28s ease-out forwards,pop .5s ease-out .28s}
+.ledger .tot:nth-child(even){font-size:20px}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ledger.reveal span{animation:none;opacity:1}}
+.pos{color:var(--green)} .negc{color:var(--red)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.seg button{border:2px solid var(--line);padding:6px 4px;background:var(--panel2);display:flex;flex-direction:column;gap:2px;align-items:center}
+.seg button b{font-family:var(--f-disp);font-size:16px;font-weight:400}
+.seg button span{font-size:10px;color:var(--dim)}
+.seg button.on{border-color:var(--amber);background:#2a2414}
+.seg button.on b{color:var(--amber)}
+.ups{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ups.buffs{grid-template-columns:1fr}
+.ups.buffs .up{border-color:var(--amber)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips span{border:2px solid var(--amber);color:var(--amber-l);font-size:11px;padding:1px 6px}
+.review{display:flex;flex-direction:column;gap:8px}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border-left:3px solid var(--teal);padding-left:8px}
+.mrow b{font-family:var(--f-disp);font-weight:400;font-size:16px}
+.mrow .num{font-family:var(--f-num);color:var(--amber-l);font-size:16px}
+.mrow .sub{grid-column:1/-1}
+.up{border:2px solid var(--line);background:var(--panel2);padding:7px;display:flex;flex-direction:column;gap:4px;text-align:left}
+.up b{font-family:var(--f-disp);font-size:16px;font-weight:400;color:var(--text)}
+.up span{font-size:11px;color:var(--dim);line-height:1.45;flex:1}
+.up em{font-style:normal;font-family:var(--f-num);color:var(--amber-l);font-size:12px}
+.up.own{border-color:var(--teal)} .up.own em{color:var(--teal)}
+.up.cant em{color:#6b6f8c}
+.roster{display:flex;flex-direction:column;gap:4px}
+.rrow{display:grid;grid-template-columns:52px 46px 1fr auto;gap:8px;align-items:center;font-size:12px}
+.rrow .num{color:var(--amber-l)}
+.notes{margin:0;padding-left:16px;color:var(--dim);font-size:12px;line-height:1.6}
+.row2{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+
+<div id="app">
+  <header class="hud">
+    <div class="brand">夜鹰代驾</div>
+    <div class="when"><span id="hDay">第1晚 · 周一</span><span id="hWx">晴</span><b id="hTime">18:00</b></div>
+    <div class="speed">
+      <div class="row"><button class="pbtn" data-sp="0" id="sp0">II</button><button class="pbtn on" data-sp="1" id="sp1">1X</button></div>
+      <div class="row"><button class="pbtn" data-sp="2" id="sp2">2X</button><button class="pbtn" data-sp="4" id="sp4">4X</button></div>
+    </div>
+    <div class="money"><span class="cash" id="hCash">¥2,000</span><span class="rate" id="hRate">★4.50</span><span class="goal" id="hGoal"></span></div>
+  </header>
+  <div id="mapWrap"><canvas id="cv" width="240" height="320" aria-label="城市地图"></canvas><div id="toast"></div></div>
+  <section id="panel">
+    <div class="tick" id="tick">晚上 6 点开工。点地图上的气泡选订单。</div>
+    <div id="pbody"></div>
+  </section>
+</div>
+<div id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+(() => {
+'use strict';
+// ================= constants =================
+const TS = 8, MW = 30, MH = 40, W = MW * TS, H = MH * TS;
+const MIN_MS = 500;                       // real ms per game minute at 1x
+const NIGHT_START = 18 * 60, NIGHT_END = 28 * 60, SPAWN_END = 27 * 60 + 30;
+const PATIENCE = 16;                      // game minutes an unassigned order waits
+const RESCUE_CASH = 1000, RESCUE_CD = 7;   // 账上为负时救济到 RESCUE_CASH，7 晚内最多一次
+const HIRE_COST = 600, INS_PER_DRIVER = 10, MAX_DRIVERS = 12, ADS_COST = 500;
+const KM_PER_TILE = 0.25;
+const SAVE_KEY = 'yeying-daijia-v1';
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let mr = mulberry32(20261118);          // map generation, stable city
+const R = () => Math.random();           // wrapper（测试可以在沙箱里重置 Math.random 来换种子）
+const pick = (a, r = R) => a[Math.floor(r() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const fmt = (n) => (n < 0 ? '-¥' : '¥') + Math.abs(Math.round(n)).toLocaleString('en-US');
+const hhmm = (t) => { const m = Math.floor(t) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const DOW = ['周一','周二','周三','周四','周五','周六','周日'];
+const DOW_MULT = [1, 0.95, 1, 1.1, 1.35, 1.4, 0.9];
+
+// ================= city grid =================
+const ROAD_R = [3, 12, 20, 21, 30, 37], ROAD_C = [4, 14, 15, 25], RIVER = [25, 26];
+const grid = new Uint8Array(MW * MH);      // 0 land, 1 road, 2 water, 3 bridge
+for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+  const road = ROAD_R.includes(y) || ROAD_C.includes(x), riv = RIVER.includes(y);
+  grid[y * MW + x] = road ? (riv ? 3 : 1) : (riv ? 2 : 0);
+}
+const closed = new Set();                 // tiles shut tonight (bridge works)
+const isRoad = (i) => (grid[i] === 1 || grid[i] === 3) && !closed.has(i);
+const RB = [[0,2],[4,11],[13,19],[22,24],[27,29],[31,36],[38,39]];
+const CB = [[0,3],[5,13],[16,24],[26,29]];
+const ZONES = [
+  ['park','park','park','park'],
+  ['res','res','cbd','hq'],
+  ['res','food','night','res'],
+  ['river','river','river','river'],
+  ['res','snack','res','res'],
+  ['res','res','hotel','res'],
+  ['park','park','park','park']];
+const ZNAME = {food:'餐饮街', night:'酒吧街', snack:'夜宵街', cbd:'商务区', hotel:'酒店区', res:'住宅区', hq:'公司'};
+const NAMES = {
+  food: ['老街火锅','川味小馆','湘江菜馆','粤式茶楼','东北饺子馆','老街烤鱼','江南私房菜','牛肉面馆','羊蝎子','潮汕砂锅粥'],
+  night:['星光KTV','蓝调酒吧','午夜Livehouse','麦霸KTV','月亮湾清吧','霓虹酒馆','黑胶小馆','回声KTV'],
+  snack:['阿强烧烤','河边大排档','小龙虾馆','深夜串串','老李烤串','烤生蚝','砂锅宵夜'],
+  cbd:  ['金融中心','环球大厦','科创园','云顶写字楼','港汇中心'],
+  hotel:['滨河大酒店','星辰酒店','悦居酒店','南站宾馆','云栖酒店'],
+  res:  ['阳光花园','翠湖小区','锦绣家园','梧桐苑','书香门第','滨江公寓','枫林小区','幸福里','桂花园','学府小区','春风里','青年公寓','和平新村','望江苑','金桥小区','银杏小区','长乐小区','明珠花园','碧水湾','紫荆苑','湖畔新城','东方小区','绿洲家园','龙湖苑','园丁小区','福安里','嘉和苑','丽景小区']
+};
+const lots = [], blocks = [];
+RB.forEach(([y0, y1], ri) => CB.forEach(([x0, x1], ci) => {
+  const z = ZONES[ri][ci];
+  blocks.push({x0, y0, x1, y1, z});
+  if (z === 'park' || z === 'river') return;
+  const bh = y1 - y0 + 1, half = Math.floor(bh / 2);
+  const rows = bh >= 6 ? [[y0, y0 + half - 1], [y0 + half, y1]] : [[y0, y1]];
+  rows.forEach(([ly0, ly1], k) => {
+    let x = x0;
+    while (x <= x1) {
+      let w = 3 + Math.floor(mr() * 3);
+      if (x1 - x + 1 - w < 3) w = x1 - x + 1;
+      const lx1 = Math.min(x1, x + w - 1), ex = Math.floor((x + lx1) / 2);
+      let ey = (rows.length === 2 && k === 0) ? ly0 - 1 : ly1 + 1;
+      if (!(ey >= 0 && ey < MH && isRoad(ey * MW + ex))) ey = (ey === ly1 + 1) ? ly0 - 1 : ly1 + 1;
+      lots.push({x0: x, y0: ly0, x1: lx1, y1: ly1, z: z === 'hq' ? 'res' : z, ent: ey * MW + ex, ex, ey, up: ey < ly0});
+      x = lx1 + 1;
+    }
+  });
+}));
+const HQ = lots.find(l => l.x0 === 26 && l.y0 === 4); HQ.z = 'hq'; HQ.name = '夜鹰代驾总部';
+const lotsBy = {};
+for (const l of lots) (lotsBy[l.z] = lotsBy[l.z] || []).push(l);
+for (const z in lotsBy) {
+  const pool = (NAMES[z] || []).slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(mr() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  lotsBy[z].forEach((l, i) => { if (!l.name) l.name = pool[i % pool.length] + (i >= pool.length ? (Math.floor(i / pool.length) + 1) + '期' : ''); });
+}
+const VENUE_Z = ['food','night','snack','cbd','hotel'];
+const venues = lots.filter(l => VENUE_Z.includes(l.z));
+const DEST = lots.filter(l => l.z === 'res' || l.z === 'hotel');
+
+// ================= demand curves =================
+const ZD = {food:{w:1.0,c:20.5*60,s:70}, night:{w:1.15,c:23.6*60,s:95}, snack:{w:0.9,c:24.7*60,s:85}, cbd:{w:0.55,c:20.8*60,s:55}, hotel:{w:0.3,c:22.5*60,s:220}};
+const g = (z, t) => { const d = ZD[z]; return d.w * Math.exp(-((t - d.c) ** 2) / (2 * d.s * d.s)); };
+let GZ = 0; for (let t = NIGHT_START; t < SPAWN_END; t++) for (const z of VENUE_Z) GZ += g(z, t);
+const totalG = (t) => VENUE_Z.reduce((s, z) => s + g(z, t), 0);
+let GMAX = 0; for (let t = NIGHT_START; t < SPAWN_END; t += 5) for (const z of VENUE_Z) GMAX = Math.max(GMAX, g(z, t));
+
+// ================= pathfinding =================
+const NB = [1, -1, MW, -MW];
+function field(dst) {
+  const d = new Int16Array(MW * MH).fill(-1), q = new Int16Array(MW * MH);
+  let h = 0, t = 0; d[dst] = 0; q[t++] = dst;
+  while (h < t) {
+    const c = q[h++], cx = c % MW;
+    for (const o of NB) {
+      const n = c + o;
+      if (n < 0 || n >= MW * MH || (o === 1 && cx === MW - 1) || (o === -1 && cx === 0)) continue;
+      if (d[n] >= 0 || !isRoad(n)) continue;
+      d[n] = d[c] + 1; q[t++] = n;
+    }
+  }
+  return d;
+}
+const fieldCache = new Map();
+function fieldOf(dst) { let f = fieldCache.get(dst); if (!f) { f = field(dst); fieldCache.set(dst, f); } return f; }
+function pathTo(src, dst) {
+  const f = fieldOf(dst);
+  if (f[src] < 0) { // standing on a closed tile: step off to an open neighbour first
+    for (const o of NB) { const n = src + o; if (n >= 0 && n < MW * MH && f[n] >= 0) return [src, ...pathTo(n, dst)]; }
+    return [src];
+  }
+  const p = [src]; let c = src, lastO = 0;
+  while (c !== dst) {
+    const cx = c % MW; let nxt = -1;
+    const order = lastO ? [lastO, ...NB.filter(o => o !== lastO)] : NB;
+    for (const o of order) {
+      const n = c + o;
+      if (n < 0 || n >= MW * MH || (o === 1 && cx === MW - 1) || (o === -1 && cx === 0)) continue;
+      if (f[n] === f[c] - 1) { nxt = n; lastO = o; break; }
+    }
+    if (nxt < 0) break;
+    p.push(nxt); c = nxt;
+  }
+  return p;
+}
+const roadTiles = []; for (let i = 0; i < MW * MH; i++) if (isRoad(i)) roadTiles.push(i);
+
+// ================= pixel helpers =================
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
+const [baseC, B] = mk(), [litC, L] = mk(), [glowC, G] = mk();
+const rect = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+const px = (c, x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = n >> 8 & 255, b = n & 255;
+  if (k < 0) { r *= 1 + k; gg *= 1 + k; b *= 1 + k; } else { r += (255 - r) * k; gg += (255 - gg) * k; b += (255 - b) * k; }
+  return '#' + ((1 << 24) | (Math.round(r) << 16) | (Math.round(gg) << 8) | Math.round(b)).toString(16).slice(1);
+}
+function glow(x, y, r, col, a) {
+  const gr = G.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  G.fillStyle = gr; G.fillRect(x - r, y - r, r * 2, r * 2);
+}
+// 3x5 pixel font
+const FONT = {
+  '0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001',
+  '5':'111100111001111','6':'111100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001111',
+  'A':'010101111101101','B':'110101110101110','C':'011100100100011','E':'111100110100111','H':'101101111101101',
+  'I':'111010010010111','K':'101110100110101','L':'100100100100111','O':'010101101101010','P':'110101110100100',
+  'Q':'010101101110011','R':'110101110101101','T':'111010010010010','U':'101101101101111','V':'101101101101010',
+  'Y':'101101010010010','>':'100010001010100','¥':'101010111010010','+':'000010111010000','-':'000000111000000','!':'010010010000010',':':'000010000010000',' ':'000000000000000','.':'000000000000010'
+};
+function text(c, s, x, y, col) {
+  c.fillStyle = col;
+  for (let k = 0; k < s.length; k++) {
+    const gph = FONT[s[k]] || FONT[' '];
+    for (let i = 0; i < 15; i++) if (gph[i] === '1') c.fillRect(x + k * 4 + i % 3, y + Math.floor(i / 3), 1, 1);
+  }
+}
+const textW = (s) => s.length * 4 - 1;
+// 5x7 digits for order bubbles
+const FONT5 = {
+  '0':'01110100011001110101110011000101110','1':'00100011000010000100001000010001110','2':'01110100010000100010001000100011111',
+  '3':'11110000010000101110000010000111110','4':'00010001100101010010111110001000010','5':'11111100001111000001000011000101110',
+  '6':'00110010001000011110100011000101110','7':'11111000010001000100010000100001000','8':'01110100011000101110100011000101110',
+  '9':'01110100011000101111000010001001100','¥':'10001010100010011111001001111100100'
+};
+function text5(c, s, x, y, col) {
+  c.fillStyle = col;
+  for (let k = 0; k < s.length; k++) { const gph = FONT5[s[k]]; if (!gph) continue;
+    for (let i = 0; i < 35; i++) if (gph[i] === '1') c.fillRect(x + k * 6 + i % 5, y + Math.floor(i / 5), 1, 1); }
+}
+const text5W = (s) => s.length * 6 - 1;
+function sprite(c, rows, pal, x, y, flip) {
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+    const k = rows[j][flip ? rows[j].length - 1 - i : i];
+    if (k !== '.') { c.fillStyle = pal[k]; c.fillRect(x + i, y + j, 1, 1); }
+  }
+}
+
+// ================= static city render =================
+const C = {
+  grass:['#3d6a34','#467a3b','#355e2e','#4f8541'], road:'#33353e', road2:'#2d2f37', edge:'#25262d', laneY:'#caa443', laneW:'#9da1ad',
+  walk:'#8c887f', walk2:'#7c786f', curb:'#a8a499', pave:'#6f6b64', water:'#1f4a76', water2:'#2b5f92', sand:'#8f8564',
+  glass:'#28324c', warm:'#ffd98a', cool:'#bfe6ff'
+};
+const TREE = ['..ggg..', '.gGGgg.', 'gGGgggg', 'gGgggdg', 'gggdddd', '.gdddd.', '...t...', '...t...'];
+const SEASON_PAL = {
+  spring: {grass:['#4a7a3a','#58904a','#3f6a33','#e9a3c0'], tree:{g:'#4f9a45', G:'#f2a7c3', d:'#3a7a3a', t:'#6b4a2e'}, water:['#245683','#3a73a8']},
+  summer: {grass:['#3d6a34','#467a3b','#355e2e','#4f8541'], tree:{g:'#3f8a3a', G:'#6cb556', d:'#2b6030', t:'#6b4a2e'}, water:['#1f4a76','#2b5f92']},
+  autumn: {grass:['#6f7438','#7f8040','#5f6430','#c0782c'], tree:{g:'#d08a2c', G:'#f0b54a', d:'#a8502a', t:'#5e3f26'}, water:['#22476b','#33608a']},
+  winter: {grass:['#c9d3dd','#dbe3ec','#b6c1cd','#f1f5f9'], tree:{g:'#dfe7ef', G:'#ffffff', d:'#93a6ba', t:'#5a4636'}, water:['#46698e','#9cbcdc']}
+};
+let TREE_P = SEASON_PAL.summer.tree, builtSeason = null;
+const neons = [], smokes = [], shimmer = [], lanterns = [];
+
+function drawGround() {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = mr(); B.fillStyle = v < 0.08 ? C.grass[1] : v < 0.12 ? C.grass[2] : v < 0.125 ? C.grass[3] : C.grass[0]; B.fillRect(x, y, 1, 1);
+  }
+}
+function drawRoads() {
+  for (const i of roadTiles) {
+    const tx = i % MW, ty = (i / MW) | 0, x = tx * TS, y = ty * TS;
+    rect(B, x, y, TS, TS, C.road);
+    for (let k = 0; k < 5; k++) px(B, x + Math.floor(mr() * 8), y + Math.floor(mr() * 8), C.road2);
+    const n = (dx, dy) => { const xx = tx + dx, yy = ty + dy; return xx < 0 || yy < 0 || xx >= MW || yy >= MH ? true : isRoad(yy * MW + xx); };
+    if (!n(0, -1)) rect(B, x, y, TS, 1, C.edge);
+    if (!n(0, 1)) rect(B, x, y + 7, TS, 1, C.edge);
+    if (!n(-1, 0)) rect(B, x, y, 1, TS, C.edge);
+    if (!n(1, 0)) rect(B, x + 7, y, 1, TS, C.edge);
+    const hR = ROAD_R.includes(ty), vR = ROAD_C.includes(tx);
+    if (hR && !vR) {
+      if (ty === 20) rect(B, x, y + 7, TS, 1, C.laneY); else if (ty === 21) rect(B, x, y, TS, 1, C.laneY);
+      else for (let k = 0; k < 8; k++) if ((x + k) % 6 < 3) px(B, x + k, y + 4, C.laneW);
+      const nearX = ROAD_C.includes(tx - 1) || ROAD_C.includes(tx + 1);
+      if (nearX && !(ty === 20 || ty === 21)) for (let k = 1; k < 7; k += 2) rect(B, x + 2, y + k, 4, 1, '#c9ccd4');
+    }
+    if (vR && !hR) {
+      if (grid[i] === 3) { // bridge
+        rect(B, x, y, 1, TS, '#b9b6ad'); rect(B, x + 7, y, 1, TS, '#b9b6ad');
+        if (ty % 2 === 0) { px(B, x, y + 2, '#e1ddd3'); px(B, x + 7, y + 2, '#e1ddd3'); }
+      }
+      if (tx === 14) rect(B, x + 7, y, 1, TS, C.laneY); else if (tx === 15) rect(B, x, y, 1, TS, C.laneY);
+      else for (let k = 0; k < 8; k++) if ((y + k) % 6 < 3) px(B, x + 4, y + k, C.laneW);
+      const nearY = ROAD_R.includes(ty - 1) || ROAD_R.includes(ty + 1);
+      if (nearY && !(tx === 14 || tx === 15) && grid[i] !== 3) for (let k = 1; k < 7; k += 2) rect(B, x + k, y + 2, 1, 4, '#c9ccd4');
+    }
+  }
+}
+function drawWater() {
+  for (let ty of RIVER) for (let tx = 0; tx < MW; tx++) {
+    if (grid[ty * MW + tx] !== 2) continue;
+    const x = tx * TS, y = ty * TS;
+    rect(B, x, y, TS, TS, C.water);
+    if (ty === RIVER[0]) rect(B, x, y, TS, 1, C.sand);
+    if (ty === RIVER[1]) rect(B, x, y + 7, TS, 1, C.sand);
+    for (let k = 0; k < 3; k++) { const sx = x + Math.floor(mr() * 6), sy = y + 1 + Math.floor(mr() * 6); rect(B, sx, sy, 2, 1, C.water2); shimmer.push([sx, sy, mr() * 6.28]); }
+  }
+}
+function tree(c, x, y) {
+  rect(c, x + 1, y + 7, 6, 2, 'rgba(0,0,0,.25)');
+  sprite(c, TREE, TREE_P, x, y, false);
+}
+function lamp(x, y) {
+  px(B, x, y, '#24252c'); px(B, x, y - 1, '#24252c'); px(B, x, y - 2, '#fff1c0');
+  px(L, x, y - 2, '#fff6d8'); glow(x + .5, y - 1.5, 9, 'rgba(255,214,140,A)', 0.42);
+}
+function drawBlocks() {
+  for (const b of blocks) {
+    const x = b.x0 * TS, y = b.y0 * TS, w = (b.x1 - b.x0 + 1) * TS, h = (b.y1 - b.y0 + 1) * TS;
+    if (b.z === 'park' || b.z === 'river') {
+      rect(B, x, y, w, h, 'rgba(0,0,0,0)');
+      // paths
+      if (b.z === 'river') { rect(B, x, y + h - 6, w, 3, '#a59a7c'); for (let k = x; k < x + w; k += 4) px(B, k, y + h - 5, '#b8ad8e'); }
+      else if (w > 40) { rect(B, x + Math.floor(w / 2) - 1, y, 2, h, '#9a8f72'); }
+      const step = b.z === 'river' ? 9 : 8;
+      for (let ty = y + 1; ty < y + h - (b.z === 'river' ? 14 : 8); ty += step) for (let tx = x + 1; tx < x + w - 6; tx += 7) if (mr() < 0.7) tree(B, tx + Math.floor(mr() * 2), ty + Math.floor(mr() * 2));
+      if (b.z === 'river') { for (let k = x + 6; k < x + w - 2; k += 16) { rect(B, k, y + h - 9, 4, 1, '#7a5636'); rect(B, k, y + h - 8, 1, 1, '#4a3420'); rect(B, k + 3, y + h - 8, 1, 1, '#4a3420'); } for (let k = x + 3; k < x + w; k += 12) lamp(k, y + h - 7); }
+      continue;
+    }
+    // sidewalk + paving
+    rect(B, x, y, w, h, C.walk);
+    for (let k = 0; k < w * h / 30; k++) px(B, x + Math.floor(mr() * w), y + Math.floor(mr() * h), C.walk2);
+    rect(B, x, y, w, 1, C.curb); rect(B, x, y + h - 1, w, 1, C.curb); rect(B, x, y, 1, h, C.curb); rect(B, x + w - 1, y, 1, h, C.curb);
+    rect(B, x + 2, y + 2, w - 4, h - 4, C.pave);
+    for (let k = x + 4; k < x + w - 2; k += 12) { lamp(k, y + 2); lamp(k + 6, y + h - 1); }
+  }
+}
+function roofBase(x, y, w, h, col) {
+  rect(B, x, y, w, h, col);
+  rect(B, x, y, w, 1, shade(col, .22)); rect(B, x, y, 1, h, shade(col, .12)); rect(B, x + w - 1, y, 1, h, shade(col, -.25));
+}
+function windows(x, y, w, h, frame, lit, litCol, ww = 2, wh = 2, sx = 4, sy = 4) {
+  for (let wy = y + 2; wy + wh <= y + h - 3; wy += sy)
+    for (let wx = x + 2; wx + ww <= x + w - 1; wx += sx) {
+      rect(B, wx, wy, ww, wh, C.glass); px(B, wx, wy, frame);
+      if (mr() < lit) { rect(L, wx, wy, ww, wh, litCol); if (mr() < .4) px(L, wx, wy, '#fff3cf'); }
+    }
+}
+function drawLot(l) {
+  const x = l.x0 * TS + 3, y = l.y0 * TS + 3, w = (l.x1 - l.x0 + 1) * TS - 6, h = (l.y1 - l.y0 + 1) * TS - 6;
+  rect(B, x + 2, y + 2, w, h, 'rgba(0,0,0,.3)');
+  const z = l.z;
+  if (z === 'res') {
+    if (mr() < 0.3 && h < 22) { // townhouses
+      const roof = pick(['#a8473c','#8d5a3b','#5e6f86','#7a4b5c'], mr), wall = pick(['#e0d6c2','#d6c7aa','#cfd5d6'], mr);
+      const fh = 7, rh = h - fh;
+      rect(B, x, y, w, Math.ceil(rh / 2), shade(roof, .12)); rect(B, x, y + Math.ceil(rh / 2), w, Math.floor(rh / 2), shade(roof, -.15));
+      rect(B, x, y + Math.ceil(rh / 2) - 1, w, 1, shade(roof, .3));
+      for (let k = x + 4; k < x + w; k += 6) rect(B, k, y, 1, rh, shade(roof, -.3));
+      rect(B, x, y + rh, w, fh, wall); rect(B, x, y + h - 1, w, 1, shade(wall, -.3));
+      windows(x, y + rh - 1, w, fh + 1, '#fff', .5, C.warm, 2, 2, 3, 4);
+    } else {
+      const roof = pick(['#8a8fa6','#9b8273','#7d8c84','#a39a86','#7f86a0'], mr), wall = pick(['#d9cdb4','#c9bfae','#e0d6c2','#bfc6c9','#d4c4c0'], mr);
+      const fh = clamp(Math.round(h * .5), 8, 14), rh = h - fh;
+      roofBase(x, y, w, rh, roof);
+      if (w > 8) { rect(B, x + 2, y + 2, 3, 3, '#b9bcc6'); rect(B, x + 2, y + 4, 3, 1, '#80838f'); }
+      if (w > 14) { rect(B, x + w - 6, y + 2, 2, 2, '#c7c9cf'); rect(B, x + w - 10, y + 2, 2, 2, '#c7c9cf'); }
+      rect(B, x, y + rh, w, fh, wall); rect(B, x, y + h - 1, w, 1, shade(wall, -.35));
+      windows(x, y + rh, w, fh, shade(wall, .3), .55, C.warm);
+      const dx = x + Math.floor(w / 2) - 1; rect(B, dx, y + h - 4, 3, 3, '#3a2f2a'); rect(L, dx, y + h - 4, 3, 1, '#ffcf7a');
+    }
+  } else if (z === 'food') {
+    const roof = pick(['#6e5a4e','#5d5560','#7a6450'], mr), wall = '#e8d2a8';
+    const aw = pick([['#d9443a','#f2efe6'],['#2f8a5b','#f2efe6'],['#e08a2a','#f6e7c8'],['#2c6aa8','#f2efe6']], mr);
+    const fh = 9, rh = h - fh;
+    roofBase(x, y, w, rh, roof);
+    rect(B, x + 2, y + rh - 4, w - 4, 3, shade(aw[0], -.2)); rect(L, x + 3, y + rh - 3, w - 6, 1, shade(aw[0], .5));
+    rect(B, x, y + rh, w, fh, wall);
+    for (let k = 0; k < w; k++) rect(B, x + k, y + rh, 1, 2, (k >> 1) % 2 ? aw[1] : aw[0]);
+    rect(B, x + 1, y + rh + 3, w - 2, 4, C.glass);
+    rect(L, x + 1, y + rh + 3, w - 2, 4, '#ffcf80'); for (let k = x + 2; k < x + w - 2; k += 3) px(L, k, y + rh + 4, '#fff1c8');
+    rect(B, x, y + h - 1, w, 1, shade(wall, -.35));
+    glow(x + w / 2, y + h, 12, 'rgba(255,190,110,A)', .32);
+    if (mr() < .6) for (let k = x + 1; k < x + w - 3; k += 6) { rect(B, k, y + h + 1, 3, 1, '#c9b48a'); }
+  } else if (z === 'night') {
+    const roof = pick(['#2c2740','#332a46','#252338'], mr), wall = '#3a3355';
+    const fh = clamp(Math.round(h * .5), 9, 13), rh = h - fh;
+    roofBase(x, y, w, rh, roof);
+    rect(B, x, y + rh, w, fh, wall); rect(B, x, y + h - 1, w, 1, '#1a1628');
+    windows(x, y + rh + 4, w, fh - 4, '#4d4570', .45, '#c98cff');
+    const col = pick(['#ff4fa3','#3fe0ff','#b35cff','#ffdf3f'], mr), word = pick(['KTV','BAR','PUB','LIVE'], mr);
+    const tw = textW(word), tx = x + Math.floor((w - tw) / 2), ty = y + rh + 1;
+    rect(B, tx - 1, ty - 1, tw + 2, 7, '#15121f');
+    neons.push({x: tx, y: ty, s: word, col, ph: mr() * 10});
+    glow(x + w / 2, y + rh + 3, 16, hexA(col), .35);
+    glow(x + w / 2, y + h + 1, 10, hexA(col), .22);
+  } else if (z === 'snack') {
+    const tarp = pick([['#2c6aa8','#e7e3da'],['#c43a32','#efe7d6'],['#2f8a5b','#efe7d6']], mr);
+    const fh = 7, rh = h - fh;
+    for (let k = 0; k < w; k++) rect(B, x + k, y, 1, rh, (k >> 1) % 2 ? tarp[1] : tarp[0]);
+    rect(B, x, y, w, 1, shade(tarp[0], .3)); rect(B, x, y + rh - 1, w, 1, shade(tarp[0], -.35));
+    rect(B, x, y + rh, w, fh, '#b38e66'); rect(B, x, y + h - 1, w, 1, '#6a4f34');
+    rect(B, x + 1, y + rh + 2, w - 2, 3, '#2a1f1a'); rect(L, x + 1, y + rh + 2, w - 2, 3, '#ffb36b');
+    for (let k = x + 2; k < x + w - 1; k += 4) { px(B, k, y + rh + 1, '#ff3b30'); lanterns.push([k, y + rh + 1]); }
+    for (let k = x + 1; k < x + w - 4; k += 5) { rect(B, k, y + h + 1, 4, 2, '#d8d2c4'); px(B, k + 1, y + h + 1, '#e04a3c'); }
+    glow(x + w / 2, y + h, 13, 'rgba(255,150,80,A)', .36);
+    smokes.push({x: x + 3 + Math.floor(mr() * (w - 6)), y: y + rh});
+  } else if (z === 'cbd') {
+    const fh = clamp(Math.round(h * .62), 12, 18), rh = h - fh;
+    roofBase(x, y, w, rh, '#56657e');
+    if (w >= 12 && rh >= 9) { rect(B, x + w / 2 - 3, y + 2, 7, 5, '#3f4b5e'); text(B, 'H', x + w / 2 - 1, y + 2, '#e8c34a'); }
+    rect(B, x, y + rh, w, fh, '#3d6f9a');
+    for (let k = x; k < x + w; k += 3) rect(B, k, y + rh, 1, fh, '#5d93c2');
+    for (let k = y + rh; k < y + h; k += 3) rect(B, x, k, w, 1, '#2f5a80');
+    for (let wy = y + rh + 1; wy < y + h - 2; wy += 3) for (let wx = x + 1; wx < x + w - 1; wx += 3) if (mr() < .5) rect(L, wx, wy, 2, 2, C.cool);
+    rect(B, x, y + h - 1, w, 1, '#1d3550');
+  } else if (z === 'hotel') {
+    const fh = clamp(Math.round(h * .55), 9, 14), rh = h - fh;
+    roofBase(x, y, w, rh, '#6b5a7a');
+    if (rh > 6) { rect(B, x + 2, y + 2, 4, 2, '#4aa3d8'); rect(B, x + 2, y + 2, 4, 1, '#8fd0f0'); }
+    rect(B, x, y + rh, w, fh, '#e3d9ee'); rect(B, x, y + h - 1, w, 1, '#8f82a2');
+    windows(x, y + rh + 2, w, fh - 2, '#fff', .65, C.warm);
+    const s = w >= 22 ? 'HOTEL' : 'H', tw = textW(s), tx = x + Math.floor((w - tw) / 2);
+    rect(B, tx - 1, y + rh - 6, tw + 2, 7, '#2a2234');
+    neons.push({x: tx, y: y + rh - 5, s, col: '#ffcf4a', ph: mr() * 10, steady: true});
+    glow(x + w / 2, y + rh - 2, 14, 'rgba(255,207,74,A)', .3);
+  } else if (z === 'hq') {
+    const fh = 11, rh = h - fh;
+    roofBase(x, y, w, rh, '#3a3f5a');
+    rect(B, x + 3, y + 3, 5, 3, '#ffb02e'); rect(B, x + 4, y + 4, 3, 1, '#6a3e00');
+    rect(B, x, y + rh, w, fh, '#2a2e44'); rect(B, x, y + h - 1, w, 1, '#141626');
+    windows(x, y + rh + 4, w, fh - 4, '#4b5172', .8, '#ffd27a');
+    const tw = textW('24H'), tx = x + Math.floor((w - tw) / 2);
+    neons.push({x: tx, y: y + rh + 1, s: '24H', col: '#ffb02e', ph: 0, steady: true});
+    glow(x + w / 2, y + rh + 3, 16, 'rgba(255,176,46,A)', .45);
+  }
+}
+function hexA(col) { const n = parseInt(col.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},A)`; }
+function buildCity(season = 'spring') {
+  if (builtSeason === season) return;
+  builtSeason = season;
+  const pal = SEASON_PAL[season]; C.grass = pal.grass; C.water = pal.water[0]; C.water2 = pal.water[1]; TREE_P = pal.tree;
+  mr = mulberry32(4242);                          // same city every rebuild, only the season's colours change
+  for (const c of [B, L, G]) c.clearRect(0, 0, W, H);
+  neons.length = 0; smokes.length = 0; shimmer.length = 0; lanterns.length = 0;
+  drawGround(); drawWater(); drawBlocks(); drawRoads();
+  for (const l of lots) drawLot(l);
+  // a few street trees on residential pavements' edges
+  for (const b of blocks) if (b.z === 'res' && mr() < .5) tree(B, b.x0 * TS + 1, b.y0 * TS + 1);
+}
+buildCity('spring');
+
+// ================= meta (persists between nights) =================
+const DRIVER_NAMES = ['老张','小李','王师傅','刘哥','陈师傅','小赵','孙姐','周哥','吴师傅','郑哥','小马','黄师傅','老何','杨哥','小林','许师傅','老韩','冯姐','曹师傅','小邓'];
+function mkDriver(used) {
+  const free = DRIVER_NAMES.filter(n => !used.includes(n));
+  return {name: pick(free.length ? free : DRIVER_NAMES), skill: +(0.92 + R() * 0.16).toFixed(2), morale: 70, stars: +(4.55 + R() * 0.35).toFixed(2), nights: 0};
+}
+// 当前章节的累计数字（章节开始时清空），给复盘卡用
+const newStat = () => ({nights: 0, orders: 0, lost: 0, waitSum: 0, waitN: 0, bikeT: 0, workT: 0, acqSpend: 0, newUsers: 0, keepSum: 0});
+function newMeta() {
+  const m = {day: 1, cash: 3000, rating: 4.5, drivers: [], up: {auto: false, manager: false, center: false, heat: false, ebike: false, station: false}, autoOn: true, price: 1, take: 2, adsLeft: 0, users: 400, ops: {}, warLeft: 0, earned: 0, rescueDay: null, buffs: {}, msIdx: 0, buffOffer: null, buffFree: false, stat: newStat(), last: null, ch: 1, chProg: 0, chDone: null, chSeen: 0, opened: false, prevM: {}};
+  for (let i = 0; i < 4; i++) m.drivers.push(mkDriver(m.drivers.map(d => d.name)));
+  return m;
+}
+const PRICES = [{n:'实惠', mult:.85, dem:1.25, d:'需求 +25%'}, {n:'标准', mult:1, dem:1, d:'起步 ¥45'}, {n:'高端', mult:1.25, dem:.72, d:'需求 -28%'}];
+const TAKES = [{v:0, n:'免佣', d:'开业 6 晚内可选'}, {v:.1, n:'10%', d:'士气 +5/晚'}, {v:.15, n:'15%', d:'士气 +1/晚'}, {v:.2, n:'20%', d:'士气 -4/晚'}];
+const TAKE_MORALE = [10, 5, 1, -4], FREE_DAYS = 6, INFO_FEE = 5;   // every order: driver pays a ¥5 info/insurance fee
+const hireCost = () => meta.take === 0 ? 200 : HIRE_COST;
+const UPS = {
+  manager: {n:'司管', cost:3000, d:'司机疲劳到 70% 就自动安排去歇，歇好了自己回热区。不用你盯着谁累了。'},
+  center: {n:'调度中心', cost:6000, d:'VIP 单和长途单也自动派。VIP 只派给 ★4.7 以上、不太累的司机。'},
+  ebike:{n:'锂电折叠车', cost:2500, d:'司机骑车赶路快 35%，接单更准时。'},
+  heat: {n:'热区预测', cost:2000, d:'地图显示热力，空闲司机去接下来最火的地方蹲单。'},
+  station: {n:'司机驿站', cost:1500, d:'在热区设歇脚点，司机歇 15 分钟就能恢复原来 30 分钟的体力。'}
+};
+const SEASONS = [
+  {k:'spring', n:'春', t:[8, 20],  wx:{sun:4, cloud:3, rain:3, fog:1},  zone:{food:1, night:1, snack:1, cbd:1, hotel:1.2},     note:'踏青旅游季，酒店区的单多一些。'},
+  {k:'summer', n:'夏', t:[24, 35], wx:{sun:5, cloud:2, rain:2, storm:2}, zone:{food:.9, night:1.15, snack:1.5, cbd:.95, hotel:1.15}, note:'小龙虾和烧烤旺季，夜宵街最火；天热火锅店淡。'},
+  {k:'autumn', n:'秋', t:[10, 24], wx:{sun:5, cloud:3, rain:2, fog:2},  zone:{food:1.1, night:1, snack:1.1, cbd:1.15, hotel:1},  note:'秋高气爽，生意平均；商务宴请开始多起来。'},
+  {k:'winter', n:'冬', t:[-6, 6],  wx:{sun:3, cloud:3, snow:3, fog:2},  zone:{food:1.4, night:1.05, snack:.5, cbd:1.4, hotel:.9}, note:'火锅和公司年会季，餐饮街、商务区大热；露天夜宵摊冷清。'}
+];
+const SEA_BY = Object.fromEntries(SEASONS.map(s => [s.k, s]));
+const seasonOf = (day) => SEASONS[Math.floor((day - 1) / 4) % 4];
+const WEATHER = {
+  sun:   {n:'晴',   dem:1,    bike:1,   car:1,   acc:1,   dark:0,   zone:{},                               tip:'路况好。'},
+  cloud: {n:'多云', dem:1.05, bike:1,   car:1,   acc:1,   dark:.04, zone:{},                               tip:'天阴，影响不大。'},
+  rain:  {n:'雨',   dem:1.3,  bike:.84, car:.8,  acc:1.3, dark:.06, zone:{snack:.6, night:1.2},           tip:'下雨叫代驾的人多，路上慢；露天夜宵摊客人少一半。'},
+  storm: {n:'暴雨', dem:1.5,  bike:.7,  car:.7,  acc:1.7, dark:.1,  zone:{snack:.35, night:1.3, food:1.1}, tip:'暴雨单量大涨，但路很难走，司机赶路和回城都慢。'},
+  snow:  {n:'雪',   dem:1.45, bike:.62, car:.68, acc:2,   dark:.02, zone:{snack:.4, food:1.25},           tip:'下雪没人敢自己开车，单很多；电动车骑得很慢。'},
+  fog:   {n:'雾',   dem:1.1,  bike:.88, car:.82, acc:1.5, dark:.03, zone:{},                               tip:'大雾看不清路，车速慢。'}
+};
+const BIZ = {food:'餐饮火锅', night:'酒吧KTV', snack:'夜宵烧烤', cbd:'商务宴请', hotel:'酒店'};
+function rollForecast(day) {
+  const s = seasonOf(day), ent = Object.entries(s.wx), tot = ent.reduce((a, [, w]) => a + w, 0);
+  let r = R() * tot, wx = 'sun';
+  for (const [k, w] of ent) { if ((r -= w) < 0) { wx = k; break; } }
+  let temp = s.t[0] + R() * (s.t[1] - s.t[0]);
+  if (wx === 'snow') temp = Math.min(temp, -1);
+  if (wx === 'rain' || wx === 'storm') temp -= 3;
+  return {day, s: s.k, wx, temp: Math.round(temp)};
+}
+function ensureFc() { if (!meta.fc || meta.fc.day !== meta.day) meta.fc = rollForecast(meta.day); return meta.fc; }
+const bizK = (sea, wx, z, hol) => (sea.zone[z] || 1) * (WEATHER[wx].zone[z] || 1) * (hol && hol.zone[z] || 1);
+const HOLIDAYS = {
+  2:  {n:'双灯节', dem:1.15, zone:{food:1.3, night:1.4, hotel:1.6}, tip:'江城的情侣这一晚要在江边点两盏灯。餐厅、酒吧、酒店都忙。'},
+  4:  {n:'歇工节', dem:1.35, zone:{hotel:1.3, snack:1.2}, tip:'歇工节假期第一晚，全城出门吃喝。'},
+  6:  {n:'大江杯决赛', dem:1.2, zone:{snack:1.6, night:1.5}, tip:'决赛凌晨开踢，球迷都在夜宵街和酒吧看球，终场哨一响会冒出一大波订单。',
+       bursts:[{at:25 * 60, z:['snack','night'], n:6, msg:'大江杯上半场结束，有人看完半场先走'}, {at:26 * 60 + 50, z:['snack','night','snack'], n:14, msg:'大江杯决赛终场哨响，球迷全散了'}]},
+  7:  {n:'鹊桥夜', dem:1.1, zone:{food:1.3, night:1.3, hotel:1.6}, tip:'鹊桥夜约会的人多，酒店区特别忙。'},
+  10: {n:'团月节', dem:1.2, zone:{food:1.6, snack:.8}, tip:'家宴多，餐饮街早早爆满，后半夜清静。', bursts:[{at:21 * 60, z:['food'], n:6, msg:'团月家宴陆续散场'}]},
+  11: {n:'开埠节', dem:1.45, zone:{hotel:1.4}, tip:'纪念江城开埠的长假第一晚，全城都在外面。'},
+  12: {n:'囤货节', dem:.75, zone:{night:.8, snack:.8}, tip:'大家都在家抢购囤货，出门喝酒的人少。'},
+  13: {n:'雪灯夜', dem:1.2, zone:{night:1.5, food:1.3}, tip:'雪灯夜聚会多，酒吧街和餐饮街忙。'},
+  14: {n:'公司年会', dem:1.15, zone:{cbd:2.2, hotel:1.4}, tip:'商务区好几家公司开年会，喝完都要叫代驾。', bursts:[{at:22 * 60, z:['cbd'], n:8, msg:'环球大厦的年会散场了'}]},
+  15: {n:'守岁夜', dem:1.6, zone:{night:1.6, food:1.2}, tip:'全年最忙的一晚。守岁钟声一敲完，满城都要叫代驾。',
+       bursts:[{at:24 * 60 + 8, z:['night','food','snack','hotel','cbd','night'], n:18, msg:'守岁钟声敲完了，满城叫代驾'}]}
+};
+const holidayOf = (day) => HOLIDAYS[(day - 1) % 16 + 1] || null;
+function nextHoliday(day) { for (let d = day + 1; d < day + 17; d++) { const h = holidayOf(d); if (h) return {d, h}; } return null; }
+const NIGHT_EVENTS = [
+  {at:[22.3 * 60, 23 * 60], z:['night'], n:7, msg:'体育馆演唱会散场，酒吧街涌来一群人'},
+  {at:[20.5 * 60, 21.5 * 60], z:['food'], n:5, msg:'餐饮街一场婚宴刚散'},
+  {at:[22 * 60, 25 * 60], z:['night'], n:4, msg:'酒吧街有场生日局散了'},
+  {at:[22 * 60, 24.5 * 60], z:['snack'], n:5, msg:'夜宵街的球迷看完球赛'},
+  {at:[21 * 60, 24 * 60], kind:'boost', dur:120, mult:1.35, msg:'交警在主干道夜查酒驾，自己开车的人都不敢了，两小时内单量 +35%'},
+  {at:[20.5 * 60, 23 * 60], kind:'close', dur:200, msg:''}
+];
+const BRIDGES = [{n:'西桥', cols:[4]}, {n:'中山大桥', cols:[14, 15]}, {n:'东桥', cols:[25]}];
+const EXITS = [];
+for (const x of ROAD_C) EXITS.push(x, (MH - 1) * MW + x);
+for (const y of ROAD_R) EXITS.push(y * MW, y * MW + MW - 1);
+const EXIT_NAMES = ['机场','高铁站','邻市·临江','邻市·东川','郊外别墅区','开发区'];
+// customers live outside the downtown map: each home area leaves town through one edge road
+const AREAS = NAMES.res.concat(['大学城','工业园','滨江新区','老城区','南湖片区','北岸花园']).map((n, i) => ({name: n, ent: EXITS[(i * 7) % EXITS.length]}));
+const partnerOf = (z) => (z === 'food' && meta.ops.partner_food) || (z === 'night' && meta.ops.partner_night);
+const opsZone = (z) => (meta.ops.ground && (z === 'food' || z === 'night') ? 1.15 : 1) * (partnerOf(z) ? 1.3 : 1) * (z === 'cbd' && meta.ops.enterprise ? 1.4 : 1);
+// minutes a driver is gone: drive the customer home + ride the folding bike back (game-compressed)
+function awayMin(o) { return Math.round(4 + o.km * (.7 + .8 / (meta.up.ebike ? 1.35 : 1) * (meta.ops.shuttle ? .5 : 1))); }
+const VIP_STARS = 4.7;
+const AUTO_RANGE = 18;      // 自动派单的最远路程（分钟），超过不派
+const MANAGER_REST = .7;    // 司管：疲劳到这里就安排去歇
+const OPS = {
+  coupon:       {cat:'拉新', n:'新人首单立减', d:'新客首单减 ¥15，每晚多约 25 个新用户。', cost:'约 ¥90/晚'},
+  ground:       {cat:'拉新', n:'门口地推扫码', d:'地推在酒吧街、餐饮街门口扫码送券。新用户 +30/晚，这两条街单量 +15%。', fixed:60},
+  referral:     {cat:'拉新', n:'老带新邀请有礼', d:'老客邀请朋友，双方各得 ¥10 券。每晚新增约为用户数的 2%。', cost:'每个邀请新客 ¥12'},
+  partner_food: {cat:'拉新', n:'签约餐饮酒楼', d:'店员帮客人叫你家代驾。餐饮街单量 +30%，客人多等 4 分钟。', cost:'每单返店家 ¥3'},
+  partner_night:{cat:'拉新', n:'签约酒吧KTV', d:'服务员给客人推你家代驾。酒吧街单量 +30%，客人多等 4 分钟。', cost:'每单返店家 ¥3'},
+  aggregator:   {cat:'拉新', n:'接入「万象出行」入口', d:'总单量 +25%，新用户 +20/晚。万象对导来的单抽 8%。', cost:'约车费的 2%'},
+  enterprise:   {cat:'拉新', n:'企业月结客户', d:'商务区公司应酬完直接记账，商务区单量 +40%。口碑跌破 ★4.6 会解约。', cost:'免费', minRate:4.6},
+  member:       {cat:'留存', n:'会员储值卡', d:'充 300 送 50。老客每晚流失率 -1.2%，复购单量 +8%。', fixed:40},
+  recall:       {cat:'留存', n:'沉睡用户召回券', d:'给一阵子没下单的老客发券，每晚流失率 -1%。', fixed:30},
+  surge:        {cat:'留存', n:'恶劣天气加价', d:'雨雪天车费 ×1.3，单量 -10%，口碑略降。', cost:'免费'},
+  rush:         {cat:'司机', n:'冲单奖励', d:'一晚跑满 8 单奖 ¥30，达标司机士气 +8。', cost:'每个达标司机 ¥30'},
+  peak:         {cat:'司机', n:'高峰补贴', d:'22:00–01:00 每单补司机 ¥3，全员士气 +4/晚。', cost:'高峰每单 ¥3'},
+  shuttle:      {cat:'司机', n:'夜班接驳车', d:'面包车沿主路接送完单的司机，回城时间减半，骑回热区也快一倍。', fixed:75}
+};
+const CARDS = [
+  {op:'coupon', t:'市场部提案：新人券', d:() => '市场部想做“新客首单立减 ¥15”，拉一波从没叫过代驾的人。', a:['开始做', '先不做']},
+  {op:'ground', t:'地推公司报价', d:() => '可以派 3 个地推晚上在酒吧街、餐饮街门口扫码送券，¥120 一晚。', a:['雇', '不雇']},
+  {op:'referral', t:'运营提案：老带新', d:() => '让老客户邀请朋友，双方各得 ¥10 券。用户越多，拉来的人越多。', a:['上线', '不上']},
+  {op:'partner_food', t:() => `${pick(lotsBy.food).name}老板上门`, d:() => '老板想合作：店员帮喝了酒的客人叫你家代驾，每单返他 ¥3。签下来整条餐饮街都会跟进。', a:['签约', '婉拒']},
+  {op:'partner_night', t:() => `${pick(lotsBy.night).name}经理来谈`, d:() => '经理说可以让服务员给客人推你家代驾，每单返 ¥3。', a:['签约', '婉拒']},
+  {op:'aggregator', t:'「万象出行」发来入驻邀请', d:() => '万象出行把全城的叫车入口都收进了一个应用。接入后，客人在万象里就能叫到你家代驾，万象对导过来的单抽 8%。', a:['接入', '不接']},
+  {op:'enterprise', need:() => meta.rating >= 4.6, t:'企业想签月结', d:() => '环球大厦几家公司想签月结，晚上应酬完直接记账。口碑要一直保持在 ★4.6 以上。', a:['签', '不签']},
+  {op:'member', t:'推出会员储值卡？', d:() => '充 300 送 50，把老客户绑住。会员系统运营成本 ¥80/晚。', a:['推出', '不推']},
+  {op:'recall', t:'数据报告：老客户在流失', d:() => `上周大约有 ${Math.round(meta.users * .035 * 7)} 个老客户没再下单。发召回券吗？¥60/晚。`, a:['发', '不发']},
+  {op:'surge', t:'要不要恶劣天气加价？', d:() => '同行雨雪天都加价。车费 ×1.3，但会有客人嫌贵。', a:['跟着加价', '不加']},
+  {op:'rush', t:'司机想要冲单奖', d:() => '司机们说别家有“一晚跑满 8 单奖 ¥30”。', a:['也搞冲单奖', '不搞']},
+  {op:'peak', t:'高峰补贴提案', d:() => '晚上 10 点到凌晨 1 点最缺人。每单补司机 ¥3，大家更愿意出来跑。', a:['补', '不补']},
+  {op:'shuttle', t:'租一辆接驳面包车？', d:() => '司机送完客人要自己骑车回城。租辆面包车沿主路接他们，回程快一倍，¥150/晚。', a:['租', '不租']},
+  {k:'complainTake', need:() => meta.take >= 2, t:'司机联名提意见', d:() => `司机们说 ${TAKES[meta.take].n} 的抽成太高，想降一档。`, a:['降一档', '维持（全员士气 -12）']},
+  {k:'license', minCh:4, need:() => !meta.licensed && meta.drivers.length > 0, t:'交管部门新规', d:() => `代驾司机要持证上岗，培训考证每人 ¥100，一共 ${fmt(meta.drivers.length * 100)}。`, a:['统一办证', '先拖着（可能被罚 ¥800）']},
+  {k:'media', minCh:2, t:'本地电视台想拍专题', d:() => '电视台想拍一期“深夜代驾人”，要跟拍你的司机一晚。', a:['配合拍摄', '婉拒']}
+];
+const DECISIONS = [
+  {k:'vomit', needD:true, prefer:['driving','away'], t:'客人吐在自己车里了', d:(x) => `${x.name} 送的客人喝多了，吐在了自己车里。按规定可以向客人收清洁费，司机也可以不收，帮着收拾一下再走。`, a:['向客人收 ¥100 清洁费，归司机', '不收，让司机帮着收拾']},
+  {k:'leave', needD:true, t:'司机想请假', d:(x) => `${x.name} 说家里孩子发烧，想现在回家。`, a:['准假，今晚收工', '不准，接着干']},
+  {k:'subsidy', need:() => !!meta.rival, t:'对手搞夜间补贴', d:() => '「快马代驾」今晚每单补贴 ¥10，正在抢你的客人。', a:['跟进补贴 ¥300', '不跟']},
+  {k:'charter', needFree:2, t:'酒店要包车', d:() => '滨河大酒店有个商务团，想包 2 个司机 90 分钟，付 ¥520。', a:['接，派 2 个空闲司机', '不接']},
+  {k:'complain', t:'客人投诉绕路', d:() => '有位客人说司机绕路，要求退一半车费。', a:['退 ¥30 道歉', '坚持没绕路']},
+  {k:'live', t:'博主想直播跟车', d:() => '本地探店博主想跟拍代驾司机一晚，要 ¥300 合作费。', a:['合作 ¥300', '算了']},
+  {k:'poach', needD:true, need:() => !!meta.rival, t:'对手来挖人', d:(x) => `「快马代驾」开更高的分成，想挖走 ${x.name}。`, a:['发 ¥200 奖金留人', '随他去']}
+];
+let meta = newMeta();
+// ===== 里程碑 BUFF 与收益倍率 =====
+const MILESTONES = [5000, 20000, 50000, 100000];
+const milestoneAt = (i) => i < MILESTONES.length ? MILESTONES[i] : 100000 * Math.pow(2.5, i - MILESTONES.length + 1);
+const BUFF_MAX = 3;
+const BUFFS = {
+  brand: {n:'金字招牌', d:'车费 +10%'},
+  owl:   {n:'夜猫子',   d:'23:00–02:00 的订单 +15%'},
+  vip:   {n:'抢手货',   d:'VIP 单出现的机会 +50%'},
+  iron:  {n:'铁人司机', d:'司机累得慢 15%'},
+  eyes:  {n:'眼观六路', d:'自动派单能派到更远，距离 +30%'},
+  word:  {n:'口口相传', d:'每晚多 30 个新用户'},
+  loyal: {n:'熟客满城', d:'老客每晚流失率 -0.4%'}
+};
+// 战役：三章 + 自由经营。每章有剧情、开放的玩法、目标，达成后出复盘卡
+const CHAPTERS = [
+  {n:1, t:'零容忍令', ops:[], ups:[],
+   intro:'江城市议会昨晚通过了「零容忍令」：酒后开车，一律重罚。今天一早，你那部订车电话就没停过。全城喝了酒的人都在找代驾，而你只有四个司机。',
+   goal:'一晚完成 30 单，而且丢单率低于 20%', need:1, streak:false, check:(L) => L.done >= 30 && L.lostRate < .2,
+   lesson:'单子来了接不住，等于没有。先有司机，再有生意。', keys:['lostRate','pickup']},
+  {n:2, t:'灯牌之战', ops:['coupon','ground','referral','partner_food','partner_night'], ups:[],
+   intro:'零容忍令之后，江城一下冒出十几家代驾。酒楼门口、酒吧吧台，到处是同行的灯牌和纸巾盒。客人喝完酒想起谁，就打谁的电话。',
+   goal:'用户达到 800，并且签下餐饮、酒吧两类商户', need:1, streak:false, check:() => meta.users >= 800 && !!meta.ops.partner_food && !!meta.ops.partner_night,
+   lesson:'渠道就是护城河。每拉来一个新客人花了多少钱，心里要有数。', keys:['cac','keep','lostRate']},
+  {n:3, t:'调度台', ops:[], ups:['manager','center','heat','ebike','station'],
+   intro:'一个背着电脑包的工程师找上门，说他写了一套派单的系统：谁离客人最近，谁快累垮了，哪条街一会儿要爆单，机器都算得出来。',
+   goal:'平均接驾时间低于 20 分钟，累计 3 晚（不必连续）', need:3, streak:false, check:(L) => L.pickup > 0 && L.pickup < 20,
+   lesson:'利润藏在效率里。司机少跑一分钟冤枉路，就多一分钟在挣钱。', keys:['pickup','idleRide','lostRate']}
+];
+const FREE_PLAY = {t:'自由经营', intro:'前三章打完了。江城的故事还没讲完，后面四章正在写。从今天起，所有经营手段都对你开放。另外听说有一家外地的大公司，正在打听江城的行情。'};
+const METRIC = {
+  lostRate: {n:'丢单率', f:(v) => (v * 100).toFixed(0) + '%', d:'每 100 个想叫你家代驾的客人里，有几个没等到司机就走了。'},
+  cac:      {n:'获客成本', f:(v) => '¥' + v.toFixed(1), d:'拉新花的钱 ÷ 新增的用户。每多一个新客人，你花了这么多。'},
+  keep:     {n:'老客留存', f:(v) => (v * 100).toFixed(1) + '%', d:'今晚的老客人里，明晚还认你家的比例。'},
+  pickup:   {n:'平均接驾时间', f:(v) => v.toFixed(1) + ' 分钟', d:'从客人下单到司机赶到，平均要多久。'},
+  idleRide: {n:'空跑占比', f:(v) => (v * 100).toFixed(0) + '%', d:'司机上工的时间里，有多少花在骑车赶路和回城上，没在挣钱。'}
+};
+const chOf = () => CHAPTERS[meta.ch - 1] || null;
+const chUnlock = (kind, k) => { const c = CHAPTERS.find(c => c[kind].includes(k)); return c ? c.n : CHAPTERS.length + 1; };
+const opOpen = (k) => meta.ch >= chUnlock('ops', k);
+const upOpen = (k) => meta.ch >= chUnlock('ups', k);
+const adsOpen = () => meta.ch >= 2;
+// 每晚收工后调用：攒章节目标的进度；做到了就出复盘卡
+function advanceChapter(L) {
+  const c = chOf(); if (!c || meta.chDone) return;
+  meta.chProg = c.check(L) ? meta.chProg + 1 : (c.streak ? 0 : meta.chProg);
+  if (meta.chProg >= c.need) meta.chDone = {n: c.n, m: chapterMetrics()};
+}
+function chapterMetrics() {
+  const s = meta.stat;
+  return {nights: s.nights, lostRate: s.orders ? s.lost / s.orders : 0, cac: s.newUsers ? s.acqSpend / s.newUsers : 0,
+    keep: s.nights ? s.keepSum / s.nights : 0, pickup: s.waitN ? s.waitSum / s.waitN : 0, idleRide: s.workT ? s.bikeT / s.workT : 0};
+}
+const buffN = (k) => (meta.buffs && meta.buffs[k]) || 0;
+const fatK = () => 1 - .15 * buffN('iron');
+// 累计净赚过了下一个里程碑时抽 3 个 BUFF；free=true 是章节奖励，不看里程碑
+function rollBuffOffer(free) {
+  if (meta.buffOffer) return;
+  if (!free && meta.earned < milestoneAt(meta.msIdx)) return;
+  const pool = Object.keys(BUFFS).filter(k => buffN(k) < BUFF_MAX);
+  if (!pool.length) { if (!free) meta.msIdx++; return; }
+  const offer = [];
+  while (offer.length < 3 && pool.length) offer.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+  meta.buffOffer = offer; meta.buffFree = !!free; save();
+}
+function pickBuff(i) {
+  const k = meta.buffOffer && meta.buffOffer[i]; if (!k) return;
+  meta.buffs[k] = buffN(k) + 1;
+  if (!meta.buffFree) meta.msIdx++;
+  meta.buffOffer = null; meta.buffFree = false;
+  save();
+}
+// 夜猫子在 23–26 点的订单占全夜的比例（用需求曲线算）
+let OWL_SHARE = 0; for (let t = 23 * 60; t < 26 * 60; t++) for (const z of VENUE_Z) OWL_SHARE += g(z, t);
+OWL_SHARE /= GZ;
+// 经营页上的收益倍率：车费加成 × 全城单量加成（只算对全城生效的：万象、会员、广告）
+function incomeMult() {
+  const fare = 1 + .1 * buffN('brand');
+  const vol = (1 + .15 * buffN('owl') * OWL_SHARE) * (meta.ops.aggregator ? 1.25 : 1) * (meta.ops.member ? 1.08 : 1) * (meta.adsLeft > 0 ? 1.22 : 1);
+  return fare * vol;
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(meta)); } catch (e) {} }
+function load() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+// ================= night state =================
+let night = null, mode = 'intro', speed = 1, sel = null; // sel: {k:'o'|'d', id}
+let lastEnd = null;   // 上一晚怎么结束：null | 'rescue' | 'bankrupt'
+let traffic = [], rain = [], smokeP = [], rivals = [];
+const CAR_COLS = ['#e9ecf2','#1d1f26','#b8bec9','#9b2a2a','#2a4f8f','#c9c2b0','#3a5d4a','#e0b33a','#5a5f6e'];
+
+function demandN() {
+  const m = meta, p = PRICES[m.price];
+  const rm = clamp(0.6 + (m.rating - 3.5) * 0.35, 0.35, 1.05);
+  const growth = clamp(0.45 + m.users / 700, 0.5, 2.8) * (m.ops.aggregator ? 1.25 : 1) * (m.ops.member ? 1.08 : 1)
+    * (1 - rivalEff()) * (m.ops.surge && night.badWx ? .9 : 1);
+  return 55 * DOW_MULT[(m.day - 1) % 7] * (night.hol ? night.hol.dem : 1) * night.wxd.dem * rm * p.dem * (m.adsLeft > 0 ? 1.22 : 1) * growth;
+}
+function startNight() {
+  const fc = ensureFc(); buildCity(fc.s);
+  closed.clear(); fieldCache.clear();
+  night = {badWx: ['rain','storm','snow'].includes(fc.wx), hol: holidayOf(meta.day), dec: null, decs: [], boost: null, compete: 1, closeUntil: 0, prevSpeed: 1, season: fc.s, sea: SEA_BY[fc.s], wx: fc.wx, wxd: WEATHER[fc.wx], fx: null, flash: 0,t: NIGHT_START, orders: [], nid: 1, stats: {done: 0, lost: 0, late: 0, gross: 0, company: 0, pay: 0, acc: 0, accN: 0, opsCost: 0, notes: [], snatched: 0},
+    rain: fc.wx === 'rain' || fc.wx === 'storm', temp: fc.temp, lastMin: NIGHT_START, events: [], log: [], r0: meta.rating, cash0: meta.cash, drivers: []};
+  night.floats = [];
+  night.N = demandN();
+  const pool = NIGHT_EVENTS.slice(), nev = R() < .3 ? 0 : R() < .7 ? 1 : 2;
+  for (let i = 0; i < nev; i++) { const ev = pool.splice(Math.floor(R() * pool.length), 1)[0]; night.events.push({...ev, at: ev.at[0] + R() * (ev.at[1] - ev.at[0]), done: false}); }
+  if (night.hol) for (const b of night.hol.bursts || []) night.events.push({...b, hol: night.hol.n, done: false});
+  const dpool = DECISIONS.filter(d => !d.need || d.need()), ndec = 2 + (R() < .5 ? 1 : 0);
+  for (let i = 0; i < ndec; i++) night.decs.push({at: 19.5 * 60 + R() * 420, def: dpool.splice(Math.floor(R() * dpool.length), 1)[0]});
+  night.decs.sort((a, b) => a.at - b.at);
+  night.drivers = meta.drivers.map((m, i) => ({id: i, m, name: m.name, skill: m.skill, state: 'returning', path: [HQ.ent], seg: 0, frac: 0,
+    fat: 0, earn: 0, trips: 0, order: null, face: 1, car: null, wait: i * 1.2, restUntil: 0}));
+  for (const d of night.drivers) sendToHot(d);
+  rivals = [];
+  const nr = meta.rival ? clamp(Math.round(rivalEff() * 22), 2, 10) : 0;
+  for (let i = 0; i < nr; i++) rivals.push({path: [pick(venues).ent], seg: 0, frac: 0, face: 1, idle: R() * 20});
+  traffic = [];
+  for (let i = 0; i < 9; i++) { const a = {path: [pick(roadTiles)], seg: 0, frac: 0, col: pick(CAR_COLS), sp: 2.4 + R() * .9}; retarget(a); a.seg = Math.floor(R() * (a.path.length - 1)); traffic.push(a); }
+  night.fx = night.rain ? 'rain' : fc.wx === 'snow' ? 'snow' : (fc.wx === 'sun' || fc.wx === 'cloud') && fc.s === 'spring' ? 'petal' : (fc.wx === 'sun' || fc.wx === 'cloud') && fc.s === 'autumn' ? 'leaf' : null;
+  const nfx = {rain: fc.wx === 'storm' ? 220 : 110, snow: 150, petal: 26, leaf: 30}[night.fx] || 0;
+  rain = [];
+  for (let i = 0; i < nfx; i++) rain.push({x: R() * W, y: R() * H, ph: R() * 6.28, s: R() < .25 ? 2 : 1,
+    v: night.fx === 'rain' ? (fc.wx === 'storm' ? 3.4 + R() * 1.4 : 2.4 + R() * 1.2) : night.fx === 'snow' ? .25 + R() * .35 : .15 + R() * .2});
+  sel = null; mode = 'night'; setSpeed(1);
+  if (night.hol) toast(`今晚是${night.hol.n}：${night.hol.tip}`);
+  log(`${night.hol ? `<b>${night.hol.n}</b> · ` : ''}第${meta.day}晚开工，${night.sea.n}天${DOW[(meta.day - 1) % 7]}，${night.wxd.n} ${fc.temp}°。${night.wxd.tip}预计 <b>${Math.round(night.N)}</b> 单。`);
+  renderPanel(true);
+}
+function openRoad() { let t; do t = pick(roadTiles); while (closed.has(t)); return t; }
+function retarget(a) { const cur = a.path[a.seg]; a.path = pathTo(cur, openRoad()); a.seg = 0; a.frac = 0; }
+
+// ================= agents =================
+const curTile = (a) => a.path[Math.min(a.path.length - 1, a.seg + (a.frac > .5 ? 1 : 0))];
+function move(a, dist) {
+  while (dist > 0 && a.seg < a.path.length - 1) { const rem = 1 - a.frac; if (dist >= rem) { dist -= rem; a.seg++; a.frac = 0; } else { a.frac += dist; dist = 0; } }
+  return a.seg >= a.path.length - 1;
+}
+function posOf(a) {
+  const i = a.path[a.seg], j = a.path[Math.min(a.seg + 1, a.path.length - 1)];
+  const ix = i % MW, iy = (i / MW) | 0, jx = j % MW, jy = (j / MW) | 0, dx = jx - ix, dy = jy - iy;
+  let x = (ix + dx * a.frac) * TS + 4, y = (iy + dy * a.frac) * TS + 4;
+  if (dx > 0) y += 2; else if (dx < 0) y -= 2; else if (dy > 0) x -= 2; else if (dy < 0) x += 2;
+  return {x, y, dx, dy};
+}
+const rainK = () => night ? night.wxd.bike : 1;
+const spdBike = (d) => 1.8 * (meta.up.ebike ? 1.35 : 1) * d.skill * rainK() * (1 - .5 * Math.max(0, d.fat - .5));   // tired drivers ride slower
+const spdCar = () => 3.0 * (night ? night.wxd.car : 1);
+const avail = (d) => (d.state === 'idle' || d.state === 'returning') && d.wait <= 0 && d.fat < 1;
+function setPath(a, dst) { a.path = pathTo(curTile(a), dst); a.seg = 0; a.frac = 0; }
+function sendToHot(d) {
+  const ct = curTile(d), cx = ct % MW, cy = (ct / MW) | 0;
+  let best = null, bs = -1e9;
+  for (const v of venues) {
+    const dist = Math.abs(v.ex - cx) + Math.abs(v.ey - cy);
+    const crowd = night ? night.drivers.filter(o => o !== d && o.home && o.home.z === v.z && (o.state === 'idle' || o.state === 'returning')).length : 0;
+    const t = night ? night.t : NIGHT_START;
+    const s = meta.up.heat ? g(v.z, t + 25) / GMAX * 30 - dist * .4 - crowd * 10 + R() * 4
+                           : g(v.z, t) / GMAX * 10 - dist * .6 - crowd * 8 + R() * 5;
+    if (s > bs) { bs = s; best = v; }
+  }
+  d.state = 'returning'; d.home = best; setPath(d, best.ent);
+}
+function startRest(d) {
+  const rm = meta.up.station ? 15 : 30;
+  d.state = 'rest'; d.restUntil = night.t + rm; d.path = [curTile(d)]; d.seg = 0; d.frac = 0;
+  log(`${d.name} 去${meta.up.station ? '驿站' : '路边'}歇 ${rm} 分钟。`);
+}
+function assign(o, d) {
+  if (!o || o.state !== 'wait' || !d || !avail(d)) return;
+  if (o.type === 'vip' && d.m.stars < VIP_STARS) { toast(`VIP 客人要 ★${VIP_STARS} 以上的司机`); return; }
+  o.state = 'pick'; o.d = d.id; o.tA = night.t; d.order = o.id; d.state = 'toPickup'; setPath(d, o.v.ent);
+  beep(660, .06); beep(880, .07, .07);
+  log(`派单：<b>${d.name}</b> 去 ${o.v.name} 接客人。`);
+}
+function tilesTo(o, d) { const n = fieldOf(o.v.ent)[curTile(d)]; return n < 0 ? 999 : n; }
+function etaOf(o, d) { const n = tilesTo(o, d); return n >= 999 ? 99 : n / spdBike(d); }
+const kmTo = (o, d) => Math.max(0.1, tilesTo(o, d) * KM_PER_TILE);
+function orderById(id) { return night.orders.find(o => o.id === id); }
+
+function spawnOrder(z, burst) {
+  const pool = lotsBy[z]; if (!pool) return;
+  const v = pick(pool);
+  const type = ['hotel','cbd','night'].includes(z) && R() < .09 * (1 + .5 * buffN('vip')) ? 'vip' : ['hotel','cbd'].includes(z) && R() < .1 ? 'long' : 'normal';
+  let dest, km;
+  if (type === 'long') { dest = {name: pick(EXIT_NAMES), ent: pick(EXITS)}; km = 35 + R() * 25; }
+  else { const a = pick(AREAS); dest = {name: a.name, ent: a.ent}; km = 3 + Math.pow(R(), 1.6) * 15; }
+  dest.ex = dest.ent % MW; dest.ey = (dest.ent / MW) | 0;
+  const fare = Math.round((45 + Math.max(0, km - 5) * 8) * PRICES[meta.price].mult * (1 + .1 * buffN('brand')) * (type === 'vip' ? 2.2 : 1) * (meta.ops.surge && night.badWx ? 1.3 : 1));
+  night.orders.push({id: night.nid++, type, v, dest, path: pathTo(v.ent, dest.ent), km, fare, pat: PATIENCE + (partnerOf(z) ? 4 : 0),
+    t0: night.t, state: 'wait', d: null, car: pick(CAR_COLS)});
+  if (!burst) { beep(1040, .05, 0, .04); if (type !== 'normal') beep(1240, .05, .07, .04); }
+}
+function finish(d, o) {           // driver has driven the customer's car off the map edge
+  const s = night.stats, take = TAKES[meta.take].v, ops = meta.ops;
+  let co = o.fare * take + INFO_FEE, pay = o.fare - o.fare * take - INFO_FEE, oc = 0;
+  if (partnerOf(o.v.z)) oc += 3;                    // merchant rebate
+  if (ops.aggregator) oc += o.fare * .02;           // map-app channel fee (8% on ~1/4 of orders)
+  if (meta.counterSub > 0) oc += 4;                 // matching the rival's rider subsidy
+  const tp = o.tP || night.t;
+  if (ops.peak && tp >= 22 * 60 && tp < 25 * 60) { co -= 3; pay += 3; }
+  co -= oc; s.opsCost += oc;
+  s.done++; s.gross += o.fare; s.company += co; s.pay += pay; meta.cash += co;
+  d.earn += pay; d.trips++;
+  const wait = tp - o.t0, late = wait > 16;
+  meta.stat.waitSum += wait; meta.stat.waitN++; s.waitSum = (s.waitSum || 0) + wait;
+  if (late) s.late++;
+  if (o.type === 'vip') rate(late || d.fat > .6 ? 3 : 5, .06);
+  else rate(late ? (wait > 25 ? 3.2 : 4.1) : (ops.surge && night.badWx ? 4.6 : 5), .03);
+  o.state = 'done'; d.order = null;
+  const away = awayMin(o);
+  meta.stat.workT += away; meta.stat.bikeT += o.km * .8 / (meta.up.ebike ? 1.35 : 1) * (meta.ops.shuttle ? .5 : 1);   // 回程的骑车时间
+  if (!skipping && co >= 1) { const p = posOf(d); night.floats.push({x: clamp(p.x - 8, 2, W - 30), y: clamp(p.y - 10, 8, H - 8), s: '+¥' + Math.round(co), t0: performance.now()}); }
+  beep(1320, .05, 0, .05); beep(1760, .08, .06, .05);
+  log(`${d.name} 开客人的车出城去 ${o.dest.name}（约 ${Math.round(o.km)} km），${fmt(o.fare)}，约 ${away} 分钟后回来${late ? '，客人嫌来得慢' : ''}。`);
+  night.orders = night.orders.filter(x => x !== o);
+  if (sel && sel.k === 'o' && sel.id === o.id) sel = null;
+  d.fat = clamp(d.fat + away * .0025 * fatK(), 0, 1);
+  if (d.leaveAfter) { d.state = 'off'; d.leaveAfter = false; log(`${d.name} 送完这单直接请假回家了。`); return; }
+  d.state = 'away'; d.awayUntil = night.t + away; d.awayTo = o.dest.name; d.retTile = o.dest.ent;
+  d.path = [o.dest.ent]; d.seg = 0; d.frac = 0;
+}
+function triggerDecision(x) {
+  const n = night, def = x.def, active = n.drivers.filter(d => d.state !== 'off' && d.state !== 'away' && d.wait <= 0);
+  if (def.needD && !active.length) return;
+  if (def.needFree && n.drivers.filter(avail).length < def.needFree) return;
+  const pref = def.prefer ? active.filter(d => def.prefer.includes(d.state)) : [];
+  const dr = def.needD ? pick(pref.length ? pref : active) : null;
+  n.dec = {def, dr: dr ? dr.id : null, text: def.d(dr || {}), t0: n.t};
+  n.prevSpeed = speed || 1; setSpeed(0);
+  toast(`需要你拍板：${def.t}`); beep(700, .08); beep(520, .12, .1);
+  renderPanel(true);
+}
+function applyDecision(i, auto) {
+  const n = night, dec = n.dec; if (!dec) return;
+  const dr = dec.dr != null ? n.drivers[dec.dr] : null, k = dec.def.k;
+  if (k === 'vomit') {
+    if (i === 0) { dr.earn += 100; dr.m.morale = clamp(dr.m.morale + 6, 0, 100); rate(3.5, .03); }      // fair, but the customer is unhappy
+    else { if (dr.state === 'away') dr.awayUntil += 15; else dr.fat = clamp(dr.fat + .08, 0, 1); dr.m.morale = clamp(dr.m.morale - 4, 0, 100); rate(5, .02); }
+  }
+  if (k === 'leave') { if (i === 0) { if (dr.state !== 'toPickup' && dr.state !== 'driving') dr.state = 'off'; else dr.leaveAfter = true; dr.m.morale = clamp(dr.m.morale + 8, 0, 100); } else dr.m.morale = clamp(dr.m.morale - 20, 0, 100); }
+  if (k === 'subsidy') { if (i === 0) meta.cash -= 300; else n.compete = .72; }
+  if (k === 'charter' && i === 0) {
+    const two = n.drivers.filter(avail).slice(0, 2);
+    for (const d of two) { d.state = 'away'; d.awayUntil = n.t + 90; d.awayTo = '酒店包车'; d.retTile = HQ.ent; d.earn += 130; d.path = [HQ.ent]; d.seg = 0; d.frac = 0; }
+    meta.cash += 260;
+  }
+  if (k === 'complain') { if (i === 0) { meta.cash -= 30; rate(5, .02); } else rate(2.5, .05); }
+  if (k === 'live' && i === 0) { meta.cash -= 300; n.boost = {until: n.t + 240, mult: 1.2}; rate(5, .03); }
+  if (k === 'poach') { if (i === 0) { meta.cash -= 200; dr.m.morale = clamp(dr.m.morale + 20, 0, 100); } else dr.m.morale = Math.min(dr.m.morale, 15); }
+  log(`${auto ? '没人拍板，默认' : '你决定'}：<b>${dec.def.a[i]}</b>（${dec.def.t}）`);
+  n.dec = null; setSpeed(auto ? speed : n.prevSpeed);
+}
+function rate(score, w) { meta.rating = clamp(meta.rating + (score - meta.rating) * w, 1, 5); }
+
+// ================= simulation step =================
+function step(dt) {
+  const n = night; n.t += dt;
+  // spawn by whole minutes
+  while (n.lastMin + 1 <= n.t) {
+    n.lastMin++;
+    if (n.lastMin < SPAWN_END) for (const z of VENUE_Z) {
+      let lam = n.N * g(z, n.lastMin) / GZ * bizK(n.sea, n.wx, z, n.hol) * opsZone(z) * n.compete * (n.boost && n.lastMin < n.boost.until ? n.boost.mult : 1) * (n.lastMin >= 23 * 60 && n.lastMin < 26 * 60 ? 1 + .15 * buffN('owl') : 1);
+      while (lam > 0) { if (R() < Math.min(1, lam)) spawnOrder(z); lam -= 1; }
+    }
+    for (const e of n.events) if (!e.done && n.lastMin >= e.at) {
+      e.done = true; let msg = e.msg;
+      if (e.kind === 'boost') n.boost = {until: e.at + e.dur, mult: e.mult};
+      else if (e.kind === 'close') {
+        const b = pick(BRIDGES); for (const c of b.cols) for (const r of RIVER) closed.add(r * MW + c);
+        fieldCache.clear(); n.closeUntil = e.at + e.dur;
+        msg = `${b.n}夜间施工封闭到 ${hhmm(n.closeUntil)}，过河要绕路`;
+      } else { const zs = [].concat(e.z); for (let i = 0; i < e.n; i++) spawnOrder(pick(zs), true); msg += `，一下冒出 ${e.n} 单`; }
+      toast(msg); log(`<b>${e.hol || '突发'}</b>：${msg}。`); beep(520, .08); beep(780, .1, .09);
+    }
+    if (n.closeUntil && n.lastMin >= n.closeUntil) { n.closeUntil = 0; closed.clear(); fieldCache.clear(); log('封闭的桥重新通车了。'); }
+    if (!n.dec && n.decs.length && n.lastMin >= n.decs[0].at) { triggerDecision(n.decs.shift()); if (skipping && n.dec) applyDecision(1, true); }
+    if (n.dec && n.lastMin - n.dec.t0 > 15) applyDecision(1, true);
+  }
+  // orders expire
+  for (const o of n.orders) if (o.state === 'wait' && n.t - o.t0 > o.pat) {
+    o.state = 'lost'; n.stats.lost++; rate(3.6, .012);
+    log(`${o.v.name} 的客人等不及，叫了别家。`);
+    if (sel && sel.k === 'o' && sel.id === o.id) sel = null;
+  }
+  n.orders = n.orders.filter(o => o.state !== 'lost');
+  // rival drivers wander between venues and snatch orders that wait too long
+  for (const a of rivals) {
+    if (a.idle > 0) { a.idle -= dt; continue; }
+    const b = posOf(a);
+    if (move(a, 1.6 * n.wxd.bike * dt)) { a.idle = 4 + R() * 12; a.path = pathTo(a.path[a.path.length - 1], pick(venues).ent); a.seg = 0; a.frac = 0; }
+    const q = posOf(a); if (q.x !== b.x) a.face = q.x > b.x ? 1 : -1;
+  }
+  if (meta.rival) { const eff = rivalEff(); for (const o of n.orders) if (o.state === 'wait' && n.t - o.t0 > 1.5 && R() < eff * .035 * dt * (partnerOf(o.v.z) ? .5 : 1)) {
+    o.state = 'lost'; n.stats.snatched++;
+    log(`${o.v.name} 的客人等不及，被${RIVAL}的司机接走了。`);
+    if (sel && sel.k === 'o' && sel.id === o.id) sel = null;
+  } }
+  // auto dispatch
+  if (meta.up.auto && meta.autoOn) for (const o of n.orders) if (o.state === 'wait' && n.t - o.t0 >= 2 && (o.type === 'normal' || meta.up.center)) {
+    let best = null, be = 1e9;
+    for (const d of n.drivers) if (avail(d) && (o.type !== 'vip' || (d.m.stars >= VIP_STARS && d.fat <= .6))) { const e = etaOf(o, d); if (e < be) { be = e; best = d; } }
+    if (best && be <= AUTO_RANGE * (1 + .3 * buffN('eyes'))) assign(o, best);
+  }
+  // drivers
+  for (const d of n.drivers) {
+    if (d.wait > 0) { d.wait -= dt; continue; }
+    if (meta.up.manager && d.fat >= MANAGER_REST && avail(d)) startRest(d);
+    if (d.state === 'returning' || d.state === 'toPickup') meta.stat.bikeT += dt;
+    if (d.state !== 'off' && d.state !== 'away') meta.stat.workT += dt;
+    const before = posOf(d);
+    switch (d.state) {
+      case 'idle': d.fat -= 0.0006 * dt; break;
+      case 'returning': d.fat += 0.0006 * fatK() * dt; if (move(d, spdBike(d) * (meta.ops.shuttle ? 2 : 1) * dt)) d.state = 'idle'; break;
+      case 'toPickup': d.fat += 0.0021 * fatK() * dt;
+        if (move(d, spdBike(d) * dt)) { const o = orderById(d.order); if (o) { o.state = 'ride'; o.tP = n.t; d.state = 'driving'; d.car = o.car; d.path = o.path.slice(); d.seg = 0; d.frac = 0; } else sendToHot(d); }
+        break;
+      case 'driving': d.fat += 0.0024 * fatK() * dt;
+        if (move(d, spdCar() * dt)) { const o = orderById(d.order); if (o) finish(d, o); else sendToHot(d); if (d.leaveAfter && d.state !== 'away') { d.state = 'off'; d.leaveAfter = false; log(`${d.name} 送完这单请假回家了。`); } }
+        break;
+      case 'away': if (n.t >= d.awayUntil) {
+          d.path = [d.retTile != null ? d.retTile : HQ.ent]; d.seg = 0; d.frac = 0;
+          if (d.fat >= 1) { d.state = 'off'; log(`${d.name} 回来时累坏了，收工回家。`); } else { log(`${d.name} 从${d.awayTo || '城外'}骑车回来了。`); sendToHot(d); }
+        } break;
+      case 'rest': d.fat -= (meta.up.station ? .014 : .007) * dt; if (n.t >= d.restUntil) { log(`${d.name} 歇好了，接着干。`); sendToHot(d); } break;
+    }
+    d.fat = clamp(d.fat, 0, 1);
+    if (d.fat >= 1 && (d.state === 'idle' || d.state === 'returning')) { d.state = 'off'; log(`${d.name} 累坏了，收工回家。`); toast(`${d.name} 累坏了，提前收工`); }
+    const after = posOf(d); if (after.x !== before.x) d.face = after.x > before.x ? 1 : -1;
+  }
+  // traffic
+  for (const a of traffic) if (move(a, a.sp * n.wxd.car * dt)) retarget(a);
+  if (n.t >= NIGHT_END) endNight();
+}
+
+// 一键跑完今晚（需要智能派单）：剩下的拍板全部走默认，全程静音
+function skipNight() {
+  if (mode !== 'night' || !meta.up.auto) return;
+  skipping = true; meta.autoOn = true; sel = null;
+  if (night.dec) applyDecision(1, true);
+  try { let guard = 20000; while (mode === 'night' && guard-- > 0) step(.25); } finally { skipping = false; }
+}
+function endNight() {
+  const n = night, s = n.stats;
+  for (const o of n.orders) {
+    if (o.state === 'pick' || o.state === 'ride') { const d = n.drivers[o.d]; if (!o.tP) o.tP = n.t; finish(d, o); }
+  }
+  n.orders = [];
+  const ins = meta.drivers.length * INS_PER_DRIVER;
+  meta.cash -= ins; s.ins = ins;
+  // operations: fixed costs, driver bonuses, customer base (acquisition / retention)
+  const ops = meta.ops; let fixed = 0;
+  for (const k in ops) if (ops[k] && OPS[k] && OPS[k].fixed) fixed += OPS[k].fixed;
+  if (ops.rush) n.drivers.forEach(d => { if (d.trips >= 8) { fixed += 30; d.earn += 30; d.m.morale = clamp(d.m.morale + 8, 0, 100); } });
+  const u0 = meta.users, rk = clamp((meta.rating - 3.5) / 1.5, 0, 1.2);
+  let nu = 8 + s.done * .15 * rk + (ops.coupon ? 25 : 0) + (ops.ground ? 30 : 0) + (ops.aggregator ? 20 : 0) + (ops.enterprise ? 10 : 0) + 30 * buffN('word');
+  const refU = ops.referral ? u0 * .02 : 0; nu += refU;
+  if (ops.coupon) fixed += 90;
+  if (ops.referral) fixed += Math.round(refU * 12);
+  const lostRate = s.lost / Math.max(1, s.done + s.lost);
+  const churn = Math.max(.008, .03 + lostRate * .1 - (ops.member ? .012 : 0) - (ops.recall ? .01 : 0) - .004 * buffN('loyal'));
+  const gone = u0 * churn;
+  meta.users = Math.max(50, Math.round(u0 + nu - gone));
+  s.users = {u0, nu: Math.round(nu), gone: Math.round(gone), u1: meta.users, keep: 1 - churn};
+  const st = meta.stat, all = s.done + s.lost + s.snatched;
+  st.nights++; st.orders += all; st.lost += s.lost + s.snatched; st.newUsers += Math.round(nu); st.keepSum += 1 - churn;
+  st.acqSpend += (ops.coupon ? COUPON_NIGHT : 0) + (ops.ground ? OPS.ground.fixed : 0) + (ops.referral ? Math.round(refU * 12) : 0);
+  meta.last = {done: s.done, lostRate: all ? (s.lost + s.snatched) / all : 0, pickup: s.done ? (s.waitSum || 0) / s.done : 0};
+  advanceChapter(meta.last);
+  meta.cash -= fixed; s.opsCost += fixed;
+  if (ops.enterprise && meta.rating < 4.6) { ops.enterprise = false; s.notes.push('口碑跌破 ★4.6，商务区的月结客户解约了。'); }
+  if (meta.licenseRisk && R() < .4) { meta.cash -= 800; s.fine = 800; meta.licenseRisk = false; s.notes.push('交管部门抽查，司机没证，罚了 ¥800。'); }
+  if (meta.counterSub > 0) meta.counterSub--;
+  if (meta.rival) {
+    const r = meta.rival; s.rival = {share: rivalEff()};
+    r.tmp = r.tmp.filter(t => --t.left > 0);
+    r.share = clamp(r.share + .008 - (meta.rating - 4.3) * .04 - (meta.adsLeft > 0 ? .015 : 0) - (s.lost / Math.max(1, s.done) < .05 ? .01 : 0), .02, .5);
+  }
+  // morale
+  const quits = [];
+  const dm = TAKE_MORALE[meta.take] + (meta.ops.peak ? 4 : 0);
+  n.drivers.forEach(d => {
+    const m = d.m; m.nights++;
+    m.morale = clamp(m.morale + dm + (d.earn > 260 ? 4 : d.earn < 80 ? -6 : 0) + (d.fat > .85 ? -6 : 0), 0, 100);
+    d.morale = m.morale;
+    if (m.morale < 25 && R() < .6) quits.push(m);
+  });
+  meta.drivers = meta.drivers.filter(m => !quits.includes(m));
+  s.quits = quits.map(q => q.name);
+  if (meta.adsLeft > 0) meta.adsLeft--;
+  mode = 'summary'; setSpeed(0);
+  const summary = {day: meta.day, hol: n.hol && n.hol.n, dow: DOW[(meta.day - 1) % 7], wxn: `${n.sea.n} · ${n.wxd.n} ${n.temp}°`, s, r0: n.r0, r1: meta.rating, cash0: n.cash0, drivers: n.drivers.map(d => ({name: d.name, trips: d.trips, earn: d.earn, fat: d.fat}))};
+  meta.day++;
+  meta.fc = rollForecast(meta.day);
+  summary.net = meta.cash - n.cash0;
+  meta.earned += Math.max(0, summary.net);
+  let end = null;
+  if (meta.cash < 0) {
+    if (meta.rescueDay == null || summary.day - meta.rescueDay >= RESCUE_CD) {
+      summary.rescue = RESCUE_CASH - meta.cash; meta.cash = RESCUE_CASH; meta.rescueDay = summary.day; end = 'rescue';
+    } else end = 'bankrupt';
+  }
+  lastEnd = end;
+  if (end === 'bankrupt') clearSave(); else save();
+  showSummary(summary, end);
+}
+
+// ================= rendering =================
+const SCOOT = ['...hhh...', '..hhhhh..', '..hvvvh..', '...sss...', '..jjjjj..', '.jjjyjjkk', '..jjjjj.k', '..pp.pp.k', '.kkkkkkkk', 'ww.....ww', 'ww.....ww'];
+const SCOOT_P = {h:'#ffb02e', v:'#1c2236', s:'#f1c39b', j:'#e0860f', y:'#fff2b0', p:'#2b2f45', k:'#c9ccd6', w:'#0f1016'};
+const RIVAL_P = {...SCOOT_P, h: '#8f6bff', j: '#5e43d8', y: '#c8bcff'};
+const DUSK = {spring: [.22, 19 * 60], summer: [.1, 19.75 * 60], autumn: [.3, 18.8 * 60], winter: [.5, 18.25 * 60]};
+function darkness(t) {
+  const [d0, de] = DUSK[night ? night.season : 'spring'];
+  const d = t < de ? d0 + (.65 - d0) * ((t - NIGHT_START) / (de - NIGHT_START)) : t < 27 * 60 ? .65 : .65 - .17 * ((t - 27 * 60) / 60);
+  return clamp(d + (night ? night.wxd.dark : 0), 0, .78);
+}
+function drawCar(c, x, y, dx, dy, col, mark, now) {
+  const hor = dx !== 0 || dy === 0, w = hor ? 9 : 5, h = hor ? 5 : 9;
+  const x0 = Math.round(x - w / 2), y0 = Math.round(y - h / 2), dk = shade(col, -.45), lt = shade(col, .28);
+  rect(c, x0 + 1, y0 + 1, w, h, 'rgba(0,0,0,.35)');
+  rect(c, x0, y0, w, h, dk); rect(c, x0 + 1, y0 + 1, w - 2, h - 2, col);
+  if (hor) {
+    const f = dx >= 0 ? 1 : -1, fx = f > 0 ? x0 + w - 1 : x0, bx = f > 0 ? x0 : x0 + w - 1;
+    rect(c, x0 + 3, y0 + 1, 3, 3, lt);
+    rect(c, f > 0 ? x0 + 6 : x0 + 2, y0 + 1, 1, 3, '#1f2b44'); rect(c, f > 0 ? x0 + 2 : x0 + 6, y0 + 1, 1, 3, '#1f2b44');
+    px(c, fx, y0 + 1, '#fff4c4'); px(c, fx, y0 + 3, '#fff4c4'); px(c, bx, y0 + 1, '#ff3b3b'); px(c, bx, y0 + 3, '#ff3b3b');
+  } else {
+    const f = dy >= 0 ? 1 : -1, fy = f > 0 ? y0 + h - 1 : y0, by = f > 0 ? y0 : y0 + h - 1;
+    rect(c, x0 + 1, y0 + 3, 3, 3, lt);
+    rect(c, x0 + 1, f > 0 ? y0 + 6 : y0 + 2, 3, 1, '#1f2b44'); rect(c, x0 + 1, f > 0 ? y0 + 2 : y0 + 6, 3, 1, '#1f2b44');
+    px(c, x0 + 1, fy, '#fff4c4'); px(c, x0 + 3, fy, '#fff4c4'); px(c, x0 + 1, by, '#ff3b3b'); px(c, x0 + 3, by, '#ff3b3b');
+  }
+  if (mark) { const on = Math.floor(now / 300) % 2; rect(c, Math.round(x) - 1, Math.round(y) - 1, 2, 2, on ? '#ffb02e' : '#ffe2a0'); }
+}
+function headlight(c, x, y, dx, dy, k) {
+  const hor = dx !== 0 || dy === 0, f = hor ? (dx >= 0 ? 1 : -1) : (dy >= 0 ? 1 : -1);
+  const hx = hor ? x + f * 9 : x, hy = hor ? y : y + f * 9;
+  const gr = c.createRadialGradient(hx, hy, 0, hx, hy, 8);
+  gr.addColorStop(0, `rgba(255,236,170,${.35 * k})`); gr.addColorStop(1, 'rgba(255,236,170,0)');
+  c.fillStyle = gr; c.fillRect(hx - 8, hy - 8, 16, 16);
+}
+function outlineSprite(c, rows, x, y, flip, col) {
+  c.fillStyle = col;
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+    const k = rows[j][flip ? rows[j].length - 1 - i : i];
+    if (k !== '.') { c.fillRect(x + i - 1, y + j, 1, 1); c.fillRect(x + i + 1, y + j, 1, 1); c.fillRect(x + i, y + j - 1, 1, 1); c.fillRect(x + i, y + j + 1, 1, 1); }
+  }
+}
+function bubbleRect(o, idx) {
+  const s = '¥' + o.fare, w = text5W(s) + 6, h = 11;
+  const bx = o.v.ex * TS + 4 - Math.floor(w / 2), by = (o.v.up ? o.v.ey * TS + 11 : o.v.ey * TS - 15) - idx * 14;
+  return {x: clamp(bx, 1, W - w - 1), y: clamp(by, 1, H - h - 3), w, h, s};
+}
+let bubbleMap = new Map();
+function render(now) {
+  const n = night, t = n ? n.t : 20 * 60 + 30;
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.drawImage(baseC, 0, 0);
+  // water shimmer
+  for (const s of shimmer) if (Math.sin(now / 520 + s[2]) > .55) rect(ctx, s[0], s[1], 2, 1, '#5a92c6');
+  // heat overlay
+  if (n && meta.up.heat) for (const b of blocks) if (VENUE_Z.includes(b.z)) {
+    const k = g(b.z, t + 20) / GMAX; if (k < .12) continue;
+    ctx.fillStyle = `rgba(255,${Math.round(150 - 110 * k)},60,${.28 * k})`;
+    ctx.fillRect(b.x0 * TS, b.y0 * TS, (b.x1 - b.x0 + 1) * TS, (b.y1 - b.y0 + 1) * TS);
+  }
+  // traffic (darkened by night)
+  const tps = [];
+  for (const a of traffic) { const p = posOf(a); tps.push(p); drawCar(ctx, p.x, p.y, p.dx, p.dy, a.col, false, now); }
+  // night overlay
+  const dk = darkness(t), nk = clamp((dk - .15) / .5, 0, 1);
+  ctx.fillStyle = `rgba(9,12,40,${dk})`; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = nk; ctx.drawImage(litC, 0, 0); ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = nk * .9; ctx.drawImage(glowC, 0, 0); ctx.globalAlpha = 1;
+  for (const p of tps) headlight(ctx, p.x, p.y, p.dx, p.dy, nk);
+  // neon
+  for (const ne of neons) {
+    const flick = !ne.steady && Math.sin(now / 90 + ne.ph * 7) > .93;
+    if (flick) continue;
+    const pulse = .75 + .25 * Math.sin(now / 600 + ne.ph);
+    ctx.globalAlpha = .35 * pulse * nk; rect(ctx, ne.x - 2, ne.y - 2, textW(ne.s) + 4, 9, ne.col); ctx.globalAlpha = 1;
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const ne of neons) { if (!ne.steady && Math.sin(now / 90 + ne.ph * 7) > .93) continue; text(ctx, ne.s, ne.x, ne.y, ne.col); }
+  for (const [lx, ly] of lanterns) px(ctx, lx, ly, Math.sin(now / 400 + lx) > 0 ? '#ff5a3c' : '#ff2a1c');
+  // smoke
+  if (n && R() < .5) { const s = pick(smokes); smokeP.push({x: s.x + R() * 2, y: s.y, life: 1}); }
+  smokeP = smokeP.filter(p => (p.life -= .012) > 0);
+  for (const p of smokeP) { p.y -= .12; p.x += Math.sin(p.life * 9) * .08; ctx.globalAlpha = p.life * .5; rect(ctx, Math.round(p.x), Math.round(p.y), 1, 1, '#c9c7d2'); }
+  ctx.globalAlpha = 1;
+  if (!n) return;
+  for (const i of closed) { // barriers on closed bridge tiles
+    const x = (i % MW) * TS, y = ((i / MW) | 0) * TS;
+    for (let k = 0; k < 8; k += 2) rect(ctx, x + k, y + 3, 2, 2, ((k >> 1) + i) % 2 ? '#ff5a3c' : '#f4f1e8');
+    if (Math.floor(now / 400 + i) % 2) px(ctx, x + 1, y + 1, '#ffb02e');
+  }
+  // selection: route preview
+  let selD = null, selO = null;
+  if (sel && sel.k === 'd') selD = n.drivers[sel.id];
+  if (sel && sel.k === 'o') { selO = orderById(sel.id); if (selO && selO.d != null) selD = n.drivers[selO.d]; }
+  if (selO && selO.state === 'wait') drawPathDots(selO.path, 0, '#43d3c8', now);
+  if (selD && selD.state !== 'idle' && selD.state !== 'off' && selD.state !== 'rest') {
+    drawPathDots(selD.path, selD.seg + 1, selD.state === 'driving' ? '#ffb02e' : '#43d3c8', now);
+    if (selD.state === 'toPickup') { const o = orderById(selD.order); if (o) drawPathDots(o.path, 0, 'rgba(255,176,46,.55)', now); }
+  }
+  // destination pins
+  const pinFor = selO || (selD && selD.order != null ? orderById(selD.order) : null);
+  if (pinFor) pin(pinFor.dest.ex * TS + 4, pinFor.dest.ey * TS + 4, now);
+  // rival drivers (purple jackets)
+  for (const a of rivals) {
+    const p = posOf(a), sx = Math.round(p.x) - 4, sy = Math.round(p.y) - 9, flip = a.face < 0;
+    outlineSprite(ctx, SCOOT, sx, sy, flip, 'rgba(10,8,20,.7)');
+    sprite(ctx, SCOOT, RIVAL_P, sx, sy, flip);
+  }
+  // drivers
+  for (const d of n.drivers) {
+    if (d.state === 'off' || d.state === 'away' || d.wait > 0) continue;
+    const p = posOf(d);
+    if (d.state === 'driving') {
+      ctx.globalCompositeOperation = 'lighter'; headlight(ctx, p.x, p.y, p.dx, p.dy, nk); ctx.globalCompositeOperation = 'source-over';
+      drawCar(ctx, p.x, p.y, p.dx, p.dy, d.car, true, now);
+    } else {
+      const bob = d.state === 'idle' || d.state === 'rest' ? (Math.floor(now / 500 + d.id) % 2) : 0;
+      const sx = Math.round(p.x) - 4, sy = Math.round(p.y) - 9 - bob, flip = d.face < 0;
+      outlineSprite(ctx, SCOOT, sx, sy, flip, 'rgba(10,8,20,.85)');
+      sprite(ctx, SCOOT, d.state === 'rest' ? {...SCOOT_P, h: '#9b8cff', j: '#6f62c9'} : SCOOT_P, sx, sy, flip);
+      if (d.state === 'rest') text(ctx, '-', sx + 10, sy - 2, '#9b8cff');
+    }
+    if (selD === d && Math.floor(now / 250) % 2) { const x = Math.round(p.x), y = Math.round(p.y) - (d.state === 'driving' ? 0 : 4); corners(x - 8, y - 8, 16, 16, '#ffffff'); }
+  }
+  // order bubbles
+  bubbleMap = new Map();
+  const stack = new Map();
+  for (const o of n.orders) {
+    if (o.state === 'ride') continue;
+    const idx = stack.get(o.v) || 0; stack.set(o.v, idx + 1);
+    const b = bubbleRect(o, idx); bubbleMap.set(o.id, b);
+    const left = o.pat - (t - o.t0), urgent = o.state === 'wait' && left < 4;
+    const isSel = selO === o;
+    const border = o.state === 'pick' ? '#ffb02e' : urgent ? '#ff5d6c' : left < 8 ? '#ffd24a' : '#7be08a';
+    const fill = o.state === 'pick' ? '#ffb02e' : o.type === 'vip' ? '#ffe08a' : o.type === 'long' ? '#c4ecff' : '#f4f1ff';
+    if (urgent && Math.floor(now / 200) % 2 && !isSel) continue;
+    rect(ctx, b.x - 1, b.y - 1, b.w + 2, b.h + 2, '#0a0b14');
+    rect(ctx, b.x, b.y, b.w, b.h, border); rect(ctx, b.x + 1, b.y + 1, b.w - 2, b.h - 2, fill);
+    const tailY = o.v.up ? b.y - 2 : b.y + b.h;
+    const tx = clamp(o.v.ex * TS + 3, b.x + 1, b.x + b.w - 3);
+    rect(ctx, tx, tailY, 3, 2, border);
+    text5(ctx, b.s, b.x + 3, b.y + 2, o.state === 'pick' ? '#2a1700' : '#20203a');
+    if (o.state === 'wait') { const k = clamp(left / o.pat, 0, 1); rect(ctx, b.x, b.y + b.h + (o.v.up ? 0 : 2), Math.max(1, Math.round(b.w * k)), 2, border); }
+    if (o.type !== 'normal') {
+      const tg = o.type === 'vip' ? 'VIP' : '>>', tw = textW(tg) + 4, ty = o.v.up ? b.y + b.h + 4 : b.y - 9;
+      rect(ctx, b.x - 1, ty - 1, tw + 2, 9, '#0a0b14'); rect(ctx, b.x, ty, tw, 7, o.type === 'vip' ? '#ffd34a' : '#43d3c8'); text(ctx, tg, b.x + 2, ty + 1, '#1a1206');
+    }
+    if (isSel) corners(b.x - 3, b.y - 3, b.w + 6, b.h + 6, Math.floor(now / 250) % 2 ? '#ffffff' : '#43d3c8');
+  }
+  // floating income numbers: rise for 1.2 s, then disappear
+  const fl = night && night.floats;
+  if (fl) {
+    night.floats = fl.filter(f => now - f.t0 < 1200);
+    for (const f of night.floats) {
+      const age = now - f.t0, y = Math.round(f.y - age / 45), w = textW(f.s);
+      rect(ctx, f.x - 2, y - 2, w + 4, 9, '#0a0b14');
+      text(ctx, f.s, f.x, y, age > 900 ? '#3f8f58' : '#7dff9a');
+    }
+  }
+  // rain
+  drawFx(now);
+}
+function drawFx(now) {
+  const n = night;
+  if (n.fx === 'rain') {
+    ctx.fillStyle = n.wx === 'storm' ? 'rgba(185,210,255,.6)' : 'rgba(170,200,255,.5)';
+    for (const r of rain) { r.y += r.v; r.x -= r.v * .3; if (r.y > H) { r.y = -3; r.x = R() * W + 20; } ctx.fillRect(Math.round(r.x), Math.round(r.y), 1, n.wx === 'storm' ? 4 : 3); }
+    if (n.wx === 'storm') {
+      if (!n.flash && R() < .004) n.flash = 1;
+      if (n.flash) { ctx.fillStyle = `rgba(225,232,255,${n.flash * .45})`; ctx.fillRect(0, 0, W, H); n.flash = n.flash > .05 ? n.flash * .8 : 0; }
+    }
+  } else if (n.fx === 'snow') {
+    ctx.fillStyle = '#f4f8ff';
+    for (const r of rain) { r.y += r.v; r.x += Math.sin(now / 700 + r.ph) * .18; if (r.y > H) { r.y = -2; r.x = R() * W; } ctx.fillRect(Math.round(r.x), Math.round(r.y), r.s, r.s); }
+  } else if (n.fx === 'petal' || n.fx === 'leaf') {
+    for (const r of rain) {
+      r.y += r.v; r.x += Math.sin(now / 500 + r.ph) * .3 + .1;
+      if (r.y > H || r.x > W) { r.y = -2; r.x = R() * W - 20; }
+      ctx.fillStyle = n.fx === 'petal' ? (r.s > 1 ? '#ffd0e0' : '#f29cbf') : (r.s > 1 ? '#f0a23a' : '#c9562a');
+      ctx.fillRect(Math.round(r.x), Math.round(r.y), r.s, 1);
+    }
+  }
+  if (n.wx === 'fog') for (let i = 0; i < 4; i++) {
+    const fx = ((now / 90 + i * 83) % (W + 140)) - 70, fy = 40 + i * 75 + Math.sin(now / 3000 + i) * 10;
+    const gr = ctx.createRadialGradient(fx, fy, 0, fx, fy, 70);
+    gr.addColorStop(0, 'rgba(170,180,205,.24)'); gr.addColorStop(1, 'rgba(170,180,205,0)');
+    ctx.fillStyle = gr; ctx.fillRect(fx - 70, fy - 70, 140, 140);
+  }
+}
+function corners(x, y, w, h, col) {
+  ctx.fillStyle = col;
+  [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+    ctx.fillRect(cx, cy, 1, 1); ctx.fillRect(cx + sx, cy, 1, 1); ctx.fillRect(cx + 2 * sx, cy, 1, 1); ctx.fillRect(cx, cy + sy, 1, 1); ctx.fillRect(cx, cy + 2 * sy, 1, 1);
+  });
+}
+function drawPathDots(path, from, col, now) {
+  ctx.fillStyle = col; const off = Math.floor(now / 160) % 2;
+  for (let i = Math.max(0, from); i < path.length; i++) if ((i + off) % 2 === 0) { const t = path[i]; ctx.fillRect((t % MW) * TS + 3, ((t / MW) | 0) * TS + 3, 2, 2); }
+}
+const PIN = ['.ttt.', 'ttwtt', 'ttwtt', '.ttt.', '..t..', '..t..'];
+function pin(x, y, now) {
+  const b = Math.floor(now / 300) % 2;
+  outlineSprite(ctx, PIN, x - 2, y - 9 - b, false, '#0a0b14');
+  sprite(ctx, PIN, {t: '#43d3c8', w: '#ffffff'}, x - 2, y - 9 - b, false);
+}
+
+// ================= input =================
+function toMap(e) { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }
+cv.addEventListener('pointerdown', (e) => {
+  unlockAudio();
+  if (mode !== 'night') return;
+  const p = toMap(e); let hit = null, bd = 1e9;
+  for (const o of night.orders) {
+    const b = bubbleMap.get(o.id); if (!b) continue;
+    const cx = clamp(p.x, b.x, b.x + b.w), cy = clamp(p.y, b.y, b.y + b.h), dd = Math.hypot(p.x - cx, p.y - cy);
+    if (dd < 7 && dd < bd) { bd = dd; hit = {k: 'o', id: o.id}; }
+  }
+  if (!hit) for (const d of night.drivers) {
+    if (d.state === 'off' || d.state === 'away' || d.wait > 0) continue;
+    const q = posOf(d), dd = Math.hypot(p.x - q.x, p.y - (q.y - 4));
+    if (dd < 11 && dd < bd) { bd = dd; hit = {k: 'd', id: d.id}; }
+  }
+  if (hit && sel && sel.k === 'o' && hit.k === 'd') { // order selected then tap driver → dispatch
+    const o = orderById(sel.id), d = night.drivers[hit.id];
+    if (o && o.state === 'wait' && avail(d)) { assign(o, d); sel = null; renderPanel(true); return; }
+  }
+  sel = hit; if (hit) beep(900, .03, 0, .03);
+  renderPanel(true);
+});
+// panel: act on pointerup if the finger didn't travel (DOM may be re-rendered in between)
+let pd = null;
+const pbody = document.getElementById('pbody');
+pbody.addEventListener('pointerdown', (e) => { unlockAudio(); const el = e.target.closest('[data-act]'); pd = el ? {act: el.dataset.act, x: e.clientX, y: e.clientY} : null; });
+pbody.addEventListener('pointerup', (e) => { if (pd && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 10) doAct(pd.act); pd = null; });
+pbody.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act) { e.preventDefault(); doAct(e.target.dataset.act); } });
+function doAct(act) {
+  if (mode !== 'night') return;
+  const [k, a, b] = act.split(':');
+  if (k === 'o') sel = {k: 'o', id: +a};
+  else if (k === 'd') sel = {k: 'd', id: +a};
+  else if (k === 'x') sel = null;
+  else if (k === 'a') { assign(orderById(+a), night.drivers[+b]); sel = null; }
+  else if (k === 'rest') { const d = night.drivers[+a]; if (avail(d)) startRest(d); }
+  else if (k === 'off') { const d = night.drivers[+a]; if (avail(d) || d.state === 'rest') { d.state = 'off'; log(`${d.name} 今晚收工。`); sel = null; } }
+  else if (k === 'auto') meta.autoOn = !meta.autoOn;
+  else if (k === 'skip') { skipNight(); return; }
+  else if (k === 'ch') applyDecision(+a, false);
+  renderPanel(true);
+}
+document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { unlockAudio(); if (mode === 'night') setSpeed(+b.dataset.sp); }));
+function setSpeed(s) { speed = s; [0, 1, 2, 4].forEach(v => document.getElementById('sp' + v).classList.toggle('on', v === s)); }
+
+// ================= panel =================
+let lastPanel = '', lastPanelT = 0;
+const STATE_TXT = {idle: '等单', returning: '去热区', toPickup: '赶去接人', driving: '代驾中', rest: '休息', off: '已收工', away: '出城送客'};
+const TAG = (o) => o.type === 'vip' ? '<span class="tag vip">VIP</span>' : o.type === 'long' ? '<span class="tag long">长途</span>' : '';
+function renderPanel(force) {
+  if (!night) return;
+  const n = night; let h = '';
+  const selO = sel && sel.k === 'o' ? orderById(sel.id) : null, selD = sel && sel.k === 'd' ? n.drivers[sel.id] : null;
+  if (sel && !selO && !selD) sel = null;
+  if (n.dec) {
+    const left = Math.max(0, 15 - (n.t - n.dec.t0));
+    h += `<div class="deci"><div class="dt">${n.dec.def.t}<span>游戏已暂停，等你决定</span></div><p>${n.dec.text}</p><div class="acts"><button class="btn" data-act="ch:0">${n.dec.def.a[0]}</button><button class="ghost" data-act="ch:1">${n.dec.def.a[1]}</button></div></div>`;
+  }
+  if (selO) {
+    const left = Math.max(0, selO.pat - (n.t - selO.t0));
+    h += `<div class="card"><div class="ct">${TAG(selO)}${selO.v.name} <span>→</span> ${selO.dest.name}</div>`;
+    if (selO.type === 'vip') h += `<div class="cm">VIP 客人，车费是平时的 2.2 倍。要 ★${VIP_STARS} 以上、疲劳不到 60% 的司机，不然口碑掉得厉害。${meta.up.center ? '调度中心会自动派。' : '小周不敢接，得你来派。'}</div>`;
+    if (selO.type === 'long') h += `<div class="cm">长途单，出城送到 ${selO.dest.name}。${meta.up.center ? '调度中心会自动派。' : '小周不敢接，得你来派。'}</div>`;
+    h += `<div class="cm">按车费推算里程约 <b>${Math.round(selO.km)}</b> km，司机送完要 <b>${awayMin(selO)}</b> 分钟才能回到城里。</div>`;
+    h += `<div class="cm">预估 <b>${fmt(selO.fare)}</b> · 公司拿 <b>${fmt(selO.fare * TAKES[meta.take].v + INFO_FEE)}</b></div>`;
+    if (selO.state === 'wait') {
+      h += `<div class="cm">客人还能等 <b>${Math.ceil(left)}</b> 分钟 · 点司机就派单</div>`;
+      const ds = n.drivers.filter(avail).map(d => ({d, e: etaOf(selO, d)})).sort((a, b) => a.e - b.e).slice(0, 4);
+      if (!ds.length) h += `<p class="empty">现在没有空闲司机。等有人送完，或者明晚多招几个人。</p>`;
+      else h += `<div class="dgrid">` + ds.map(({d, e}, i) => {
+        const no = selO.type === 'vip' && d.m.stars < VIP_STARS;
+        return `<button class="dtile${e > 18 || no ? ' far' : ''}${i === 0 && !no ? ' best' : ''}" ${no ? '' : `data-act="a:${selO.id}:${d.id}"`}><span class="dn">${d.name}</span><span class="dk">${kmTo(selO, d).toFixed(1)}<small>km</small></span><span class="de">${no ? `★${d.m.stars.toFixed(1)} 星级不够` : `${Math.max(1, Math.round(e))} 分钟到${i === 0 ? ' · 最近' : ''}${d.fat > .6 ? ' · 累' : ''}`}</span><i style="width:${Math.round(d.fat * 100)}%"></i></button>`;
+      }).join('') + `</div>`;
+    } else {
+      const d = n.drivers[selO.d];
+      h += `<div class="cm"><b>${d.name}</b> ${selO.state === 'pick' ? '骑车赶去接客人，约 ' + Math.max(1, Math.round((d.path.length - 1 - d.seg) / spdBike(d))) + ' 分钟' : '正开着客人的车出城'}</div>`;
+    }
+    h += `<div class="acts"><button class="ghost" data-act="x">返回调度台</button></div></div>`;
+  } else if (selD) {
+    const d = selD, o = d.order != null ? orderById(d.order) : null;
+    let st = STATE_TXT[d.state];
+    if (d.state === 'toPickup' && o) st = `赶去 ${o.v.name} 接人`;
+    if (d.state === 'driving' && o) st = `代驾中，开出城去 ${o.dest.name}`;
+    if (d.state === 'returning' && d.home) st = `骑车去 ${ZNAME[d.home.z]} 蹲单`;
+    if (d.state === 'idle' && d.home) st = `在 ${d.home.name} 门口等单`;
+    if (d.state === 'rest') st = `路边休息，${Math.ceil(d.restUntil - n.t)} 分钟后回来`;
+    if (d.state === 'away') st = `送客去 ${d.awayTo || '城外'}，约 ${Math.ceil(d.awayUntil - n.t)} 分钟后回来`;
+    h += `<div class="card"><div class="ct">${d.name} <span>★${d.m.stars.toFixed(1)}</span></div><div class="cm">${st}</div>`;
+    h += `<div class="cm">疲劳 <b>${Math.round(d.fat * 100)}%</b>${d.fat > .5 ? '，骑车变慢了' : ''}</div><div class="meter${d.fat > .6 ? ' red' : ''}"><i style="width:${d.fat * 100}%"></i></div>`;
+    h += `<div class="cm">今晚 <b>${d.trips}</b> 单，司机到手 <b>${fmt(d.earn)}</b> · 士气 <b>${Math.round(d.m.morale)}</b></div>`;
+    h += `<div class="acts">${avail(d) ? `<button class="btn" data-act="rest:${d.id}">歇 ${meta.up.station ? 15 : 30} 分钟</button>` : ''}${avail(d) || d.state === 'rest' ? `<button class="ghost" data-act="off:${d.id}">让他收工</button>` : ''}<button class="ghost" data-act="x">返回</button></div></div>`;
+  } else {
+    const wait = n.orders.filter(o => o.state === 'wait'), busy = n.orders.length - wait.length, free = n.drivers.filter(avail).length;
+    h += `<div class="sh"><span>待派 <b>${wait.length}</b></span><span>在途 <b>${busy}</b></span><span>空闲 <b>${free}</b>/${n.drivers.length}</span><span class="sp"></span>`;
+    if (n.closeUntil) h += `<span style="color:var(--red)">封桥中</span>`;
+    if (meta.up.auto) h += `<button class="tog${meta.autoOn ? ' on' : ''}" data-act="auto">自动派单 ${meta.autoOn ? '开' : '关'}</button>`;
+    if (meta.up.auto) h += `<button class="tog skip" data-act="skip">跑完今晚 ▶▶</button>`;
+    h += `</div><div class="olist">`;
+    if (!wait.length) h += `<p class="empty">${n.t < SPAWN_END ? '暂时没有新单。高峰大概是：餐饮街 20:30，酒吧街 23:30，夜宵街 00:40。' : '不再来新单了，等司机把手上的单送完。'}</p>`;
+    wait.sort((a, b) => a.t0 - b.t0).slice(0, 6).forEach(o => {
+      const left = o.pat - (n.t - o.t0), k = clamp(left / o.pat, 0, 1);
+      h += `<button class="orow${left < 4 ? ' hot' : left < 8 ? ' warn' : ''}${o.type !== 'normal' ? ' ' + o.type : ''}" data-act="o:${o.id}"><span class="ov">${TAG(o)}${o.v.name}</span><span class="of">${fmt(o.fare)}</span><span class="od">→ ${o.dest.name} · ${Math.round(o.km)}km · 剩 ${Math.ceil(left)} 分</span><i class="bar" style="width:${k * 100}%"></i></button>`;
+    });
+    h += `</div><div class="legend"><span class="st-idle"><span class="dot"></span>空闲</span><span class="st-toPickup"><span class="dot"></span>接人</span><span class="st-driving"><span class="dot"></span>代驾</span><span class="st-rest"><span class="dot"></span>休息</span><span class="lg-f"><i></i>疲劳</span></div><div class="dchips">`;
+    for (const d of n.drivers) h += `<button class="chip st-${d.state}" data-act="d:${d.id}" title="${STATE_TXT[d.state]}"><span class="dot"></span>${d.name}<i style="width:${d.fat * 100}%"></i></button>`;
+    h += `</div>`;
+  }
+  if (force || h !== lastPanel) { if (h !== lastPanel) { pbody.innerHTML = h; lastPanel = h; } }
+}
+function panelTick(now) { if (mode === 'night' && now - lastPanelT > 220) { lastPanelT = now; renderPanel(false); } }
+const tickEl = document.getElementById('tick');
+function log(s) { if (night) night.log.push(s); tickEl.innerHTML = s; }
+let toastT = 0; const toastEl = document.getElementById('toast');
+function toast(s) { toastEl.textContent = s; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600); }
+
+// ================= HUD =================
+const hDay = document.getElementById('hDay'), hTime = document.getElementById('hTime'), hWx = document.getElementById('hWx'),
+  hCash = document.getElementById('hCash'), hRate = document.getElementById('hRate'), hGoal = document.getElementById('hGoal');
+let hudCache = '';
+let shownCash = null;   // 顶栏的现金数字缓慢滚动到真实余额
+function updateHud() {
+  if (shownCash == null || Math.abs(meta.cash - shownCash) < 1 || mode !== 'night') shownCash = meta.cash;
+  else shownCash += (meta.cash - shownCash) * .18;
+  const t = night ? night.t : NIGHT_START, day = night && mode === 'night' ? meta.day : Math.max(1, meta.day - (mode === 'summary' ? 1 : 0));
+  const key = [day, Math.floor(t), Math.round(shownCash), meta.rating.toFixed(2), night && night.wx, mode, meta.users, Math.round(meta.earned || 0), meta.ch].join('|');
+  if (key === hudCache) return; hudCache = key;
+  hDay.textContent = `第${day}晚 · ${(holidayOf(day) || {}).n || DOW[(day - 1) % 7]}`;
+  hTime.textContent = hhmm(t);
+  const fcx = night && mode === 'night' ? {s: night.season, wx: night.wx, temp: night.temp} : meta.fc;
+  hWx.textContent = fcx ? `${SEA_BY[fcx.s].n} · ${WEATHER[fcx.wx].n} ${fcx.temp}°` : '';
+  hCash.textContent = fmt(Math.round(shownCash)); hCash.classList.toggle('neg', meta.cash < 0);
+  hRate.textContent = '★' + meta.rating.toFixed(2);
+  hGoal.textContent = `${chOf() ? `第${meta.ch}章` : '自由经营'} · 累计 ${fmt(meta.earned || 0)}`;
+}
+
+// ================= modals =================
+const modal = document.getElementById('modal'), sheet = document.getElementById('sheet');
+function openModal(html) { sheet.classList.remove('sw'); sheet.innerHTML = html; modal.hidden = false; sheet.scrollTop = 0; const f = sheet.querySelector('.btn'); if (f) f.focus({preventScroll: true}); }
+function closeModal() { modal.hidden = true; }
+sheet.addEventListener('click', (e) => {
+  unlockAudio();
+  const el = e.target.closest('[data-m]'); if (!el || el.disabled) return;
+  const [k, a] = el.dataset.m.split(':');
+  doManage(k, a);
+  updateHud();
+});
+// 经营页按钮的逻辑（纯抽取，行为不变；测试可直接调用）
+// 今晚不管接多少单都要付的钱：司机保险 + 开着的运营手段（coupon 按商店标的约 ¥90/晚）
+const COUPON_NIGHT = 90;
+function nightFixedCost() {
+  let c = meta.drivers.length * INS_PER_DRIVER;
+  for (const k in meta.ops) if (meta.ops[k] && OPS[k]) c += OPS[k].fixed || 0;
+  if (meta.ops.coupon) c += COUPON_NIGHT;
+  return c;
+}
+// 会花钱的操作：返回这次要花的钱（0 = 这次不会真的买，不用确认）
+const BUY_COST = {
+  hire:  () => meta.drivers.length < MAX_DRIVERS ? hireCost() : 0,
+  up:    (a) => UPS[a] && !meta.up[a] ? UPS[a].cost : 0,
+  ads:   () => meta.adsLeft < 6 ? ADS_COST : 0,
+  train: (a) => { const d = meta.drivers[+a]; return d && d.stars < 4.95 ? 300 : 0; }
+};
+const BUY_NAME = {hire: () => '招一个司机', up: (a) => UPS[a].n, ads: () => '投广告', train: () => '培训司机'};
+let pendingBuy = null;
+function showBuyConfirm(k, a, cost) {
+  mode = 'confirm'; pendingBuy = [k, a];
+  const left = meta.cash - cost, need = nightFixedCost() + (k === 'hire' ? INS_PER_DRIVER : 0);
+  openModal(`<p class="sub">等一下</p><h2>${BUY_NAME[k](a)} ${fmt(cost)}</h2>
+  <p>买完账上只剩 <b>${fmt(left)}</b>，而今晚收工至少要付 <b>${fmt(need)}</b>（司机保险和开着的运营手段）。今晚生意要是不好，账上就会亏空。</p>
+  <div class="choice"><button class="ghost" data-m="buyno">先不买</button><button class="btn" data-m="buyok">还是要买</button></div>`);
+}
+function doManage(k, a, force) {
+  if (BUY_COST[k] && !force) {
+    const cost = BUY_COST[k](a), need = nightFixedCost() + (k === 'hire' ? INS_PER_DRIVER : 0);
+    const open = k === 'up' ? upOpen(a) : k === 'ads' ? adsOpen() : true;
+    if (open && cost > 0 && meta.cash >= cost && meta.cash - cost < need) return showBuyConfirm(k, a, cost);
+  }
+  if (k === 'buyok') { const p = pendingBuy; pendingBuy = null; if (p) return doManage(p[0], p[1], true); return showManage(); }
+  if (k === 'buyno') { pendingBuy = null; return showManage(); }
+  if (k === 'new') { clearSave(); meta = newMeta(); startMorning(); }
+  else if (k === 'review') {
+    Object.assign(meta.prevM, meta.chDone.m);
+    meta.chDone = null; meta.ch++; meta.chProg = 0; meta.stat = newStat();
+    rollBuffOffer(true); save(); startMorning();
+  }
+  else if (k === 'chapter') { meta.chSeen = meta.ch; save(); startMorning(); }
+  else if (k === 'cont') { const s = load(); if (s) { meta = Object.assign(newMeta(), s); meta.ops = meta.ops || {}; meta.buffs = meta.buffs || {}; meta.stat = meta.stat || newStat(); meta.prevM = meta.prevM || {}; if (s.ch == null) { meta.ch = CHAPTERS.length + 1; meta.chSeen = meta.ch; meta.opened = true; } meta.up = Object.assign(newMeta().up, meta.up); if (meta.take > 3) meta.take = 3; startMorning(); } }
+  else if (k === 'manage') startMorning();
+  else if (k === 'buff') { pickBuff(+a); startMorning(); }
+  else if (k === 'card') applyCard(+a);
+  else if (k === 'op') { if (opOpen(a)) meta.ops[a] = !meta.ops[a]; showManage(); }
+  else if (k === 'train') { const d = meta.drivers[+a]; if (d && meta.cash >= 300 && d.stars < 4.95) { meta.cash -= 300; d.stars = Math.min(5, +(d.stars + .15).toFixed(2)); beep(880, .06); showManage(); } }
+  else if (k === 'go') { save(); closeModal(); startNight(); }
+  else if (k === 'hire') { if (meta.cash >= hireCost() && meta.drivers.length < MAX_DRIVERS) { meta.cash -= hireCost(); const d = mkDriver(meta.drivers.map(x => x.name)); meta.drivers.push(d); beep(880, .06); showManage(); } }
+  else if (k === 'price') { meta.price = +a; showManage(); }
+  else if (k === 'take') { if (+a !== 0 || meta.day <= FREE_DAYS) meta.take = +a; showManage(); }
+  else if (k === 'ads') { if (adsOpen() && meta.cash >= ADS_COST && meta.adsLeft < 6) { meta.cash -= ADS_COST; meta.adsLeft += 3; meta.stat.acqSpend += ADS_COST; beep(880, .06); showManage(); } }
+  else if (k === 'up') { const u = UPS[a]; if (u && upOpen(a) && !meta.up[a] && meta.cash >= u.cost) { meta.cash -= u.cost; meta.up[a] = true; beep(660, .06); beep(990, .08, .07); showManage(); } }
+  else if (k === 'restart') { const keep = {earned: meta.earned || 0, msIdx: meta.msIdx || 0}; clearSave(); meta = newMeta(); Object.assign(meta, keep); startMorning(); }
+}
+let morningQ = [];
+const RIVAL_CH = 4, RIVAL = '快马代驾';
+const rivalEff = () => meta.rival ? clamp(meta.rival.share + meta.rival.tmp.reduce((a, t) => a + t.v, 0) - (meta.counterSub > 0 ? .08 : 0), 0, .65) : 0;
+const RIVAL_IN = {k:'rivalIn', t:`竞争对手进场：${RIVAL}`, d:() => `全国连锁的「${RIVAL}」宣布进入本城，首批 30 名司机，开城补贴力度很大。它会抢你的客人，也会挖你的司机。`, a:['马上投广告迎战（¥500，3 晚）', '先观察']};
+const RIVAL_OUT = {k:'rivalOut', t:`${RIVAL}撤出本城`, d:() => `打了一阵子，「${RIVAL}」在本城一直亏钱，宣布撤城。它的一批老客户转到了你这里。`, a:['太好了', '收下']};
+const RIVAL_MOVES = [
+  {k:'r_sub', t:`${RIVAL}：每单补贴乘客 ¥10`, d:() => '对手接下来 3 晚每单给乘客补贴 ¥10，你的客人会被抢走一批。', a:['跟进补贴（每单 ¥4，3 晚）', '不跟（3 晚对手份额 +10%）']},
+  {k:'r_price', t:`${RIVAL}：全场 8 折`, d:() => '对手宣布全场 8 折，持续 3 晚。', a:['跟进：改成实惠价', '不跟（3 晚对手份额 +8%）']},
+  {k:'r_poach', need:() => meta.drivers.length >= 3, t:`${RIVAL}高薪挖人`, d:(c) => `对手开出 5% 抽成加 ¥500 入职奖，想挖走 ${c.who.map(d => d.name).join('、')}。`, a:['每人发 ¥300 留人', '随他们去']},
+  {k:'r_blitz', t:`${RIVAL}满城投广告`, d:() => '电梯里、公交站、酒吧门口全是快马的广告。', a:['投广告反击（¥500，3 晚）', '不管（对手份额永久 +5%）']}
+];
+const ZHOU_CARD = {k:'zhou', t:'调度员小周来上班了', d:() => '昨晚你一个人接电话、派司机，忙到凌晨四点。今天朋友介绍来一个叫小周的年轻人，说以前在出租车公司干过调度。从今晚起，普通的单他会替你派：等了 2 分钟还没人管的，就交给最近的空闲司机。VIP 和长途单还得你自己拿主意。', a:['太好了', '先试用一晚']};
+const OPENING_CARD = {k:'opening', t:'开业：司机怎么抽成？', d:() => `开业期可以对司机免佣：司机每单只交 ¥${INFO_FEE} 信息费，招人只要 ¥200、士气高，但公司几乎不赚车费钱。也可以一开始就按 15% 抽成，招人 ¥${HIRE_COST}。免佣最多用到第 ${FREE_DAYS} 晚。`, a:['开业免佣，先把司机招起来', '正常抽成 15%']};
+function startMorning() {
+  if (meta.chDone) return showReview();
+  rollBuffOffer();
+  if (meta.buffOffer) return showBuffPick();
+  if (meta.chSeen !== meta.ch) return showChapterIntro();
+  if (!meta.opened) { meta.opened = true; morningQ = [OPENING_CARD]; return showCard(); }
+  const day = meta.day, pool = CARDS.filter(c => (c.op ? opOpen(c.op) && !meta.ops[c.op] : meta.ch >= (c.minCh || 1)) && (!c.need || c.need()));
+  const nCards = day % 3 === 0 ? 2 : 1;
+  morningQ = [];
+  if (day >= 2 && !meta.up.auto) { meta.up.auto = true; meta.autoOn = true; morningQ.push(ZHOU_CARD); }
+  if (!meta.rival && meta.ch >= RIVAL_CH && !meta.rivalGone) morningQ.push(RIVAL_IN);
+  else if (meta.rival && meta.rival.share < .06 && day > meta.rival.day0 + 3) morningQ.push(RIVAL_OUT);
+  else if (meta.rival && R() < .75) {
+    const mv = {...pick(RIVAL_MOVES.filter(m => !m.need || m.need()))};
+    if (mv.k === 'r_poach') mv.who = meta.drivers.slice().sort((a, b) => b.stars - a.stars).slice(0, R() < .5 ? 1 : 2);
+    morningQ.push(mv);
+  }
+  for (let i = 0; i < nCards && pool.length; i++) morningQ.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+  showCard();
+}
+function showChapterIntro() {
+  mode = 'chapter';
+  const c = chOf() || FREE_PLAY;
+  openModal(`<p class="sub">${c.n ? `第 ${c.n} 章` : '三章之后'}</p><h2>${c.t}</h2><p>${c.intro}</p>
+  ${c.goal ? `<div class="fc hol"><b>这一章的目标</b><span>${c.goal}。没有期限，达成了就进下一章。</span></div>` : ''}
+  <button class="btn" data-m="chapter">${c.n ? '开工' : '知道了'}</button>`);
+}
+function showReview() {
+  mode = 'review';
+  const done = meta.chDone, c = CHAPTERS[done.n - 1];
+  const rows = c.keys.map(k => {
+    const def = METRIC[k], v = done.m[k], prev = meta.prevM[k];
+    return `<div class="mrow"><b>${def.n}</b><span class="num">${def.f(v)}</span><span class="sub">${def.d}${prev != null ? ` 上一章是 ${def.f(prev)}。` : ''}</span></div>`;
+  }).join('');
+  openModal(`<p class="sub">第 ${c.n} 章 · ${c.t} · 打完了，用了 ${done.m.nights} 晚</p><h2>经营复盘</h2>
+  <div class="review">${rows}</div>
+  <div class="fc hol"><b>这一章教的事</b><span>${c.lesson}</span></div>
+  <button class="btn" data-m="review">领奖励，进下一章</button>`);
+  beep(660, .08); beep(990, .1, .1);
+}
+function showBuffPick() {
+  mode = 'buff';
+  const why = meta.buffFree ? '打完一章的奖励' : `累计净赚突破 ${fmt(milestoneAt(meta.msIdx))}`;
+  openModal(`<p class="sub">${why}</p><h2>选一样看家本事</h2><p>永久生效。同一样最多叠 ${BUFF_MAX} 层。</p>
+  <div class="ups buffs">${meta.buffOffer.map((k, i) => `<button class="up" data-m="buff:${i}"><b>${BUFFS[k].n}</b><span>${BUFFS[k].d}</span><em>${buffN(k) ? `已有 ${buffN(k)} 层` : '新'}</em></button>`).join('')}</div>`);
+  beep(660, .08); beep(880, .08, .09); beep(1320, .14, .18);
+}
+function showCard() {
+  if (!morningQ.length) return showManage();
+  mode = 'card';
+  const c = morningQ[0];
+  if (!c._t) { c._t = typeof c.t === 'function' ? c.t() : c.t; c._d = c.d(c); }
+  const op = c.op ? OPS[c.op] : null;
+  openModal(`<p class="sub">早上 10:00 · 经营决策</p><h2>${c._t}</h2><p>${c._d}</p>
+  ${op ? `<div class="fc"><b>${op.n}</b><span>${op.d}${op.fixed ? ` 每晚 ¥${op.fixed}。` : op.cost ? ` 成本：${op.cost}。` : ''}</span></div>` : ''}
+  <div class="choice"><button class="btn" data-m="card:0">${c.a[0]}</button><button class="ghost" data-m="card:1">${c.a[1]}</button></div>
+  ${op ? '<p class="sub">以后可以在经营页的“运营手段”里随时开关。</p>' : ''}`);
+}
+function applyCard(i) {
+  const c = morningQ.shift(); if (!c) return showManage();
+  delete c._t; delete c._d;
+  if (c.op) { if (i === 0) meta.ops[c.op] = true; }
+  else if (c.k === 'opening') meta.take = i === 0 ? 0 : 2;
+  else if (c.k === 'complainTake') { if (i === 0) meta.take = Math.max(1, meta.take - 1); else meta.drivers.forEach(d => d.morale = clamp(d.morale - 12, 0, 100)); }
+  else if (c.k === 'rivalIn') { meta.rival = {share: .18, tmp: [], day0: meta.day}; if (i === 0 && meta.cash >= ADS_COST) { meta.cash -= ADS_COST; meta.adsLeft += 3; } }
+  else if (c.k === 'rivalOut') { meta.rival = null; meta.rivalGone = true; meta.users += 80; }
+  else if (c.k === 'r_sub') { if (i === 0) meta.counterSub = 3; else meta.rival.tmp.push({v: .1, left: 3}); }
+  else if (c.k === 'r_price') { if (i === 0) meta.price = 0; else meta.rival.tmp.push({v: .08, left: 3}); }
+  else if (c.k === 'r_poach') {
+    if (i === 0) { meta.cash -= 300 * c.who.length; c.who.forEach(d => d.morale = clamp(d.morale + 15, 0, 100)); }
+    else meta.drivers = meta.drivers.filter(d => !c.who.includes(d));
+  }
+  else if (c.k === 'r_blitz') { if (i === 0) { meta.cash -= ADS_COST; meta.adsLeft += 3; } else meta.rival.share += .05; }
+  else if (c.k === 'license') { if (i === 0) { meta.cash -= meta.drivers.length * 100; meta.licensed = true; rate(5, .04); } else meta.licenseRisk = true; }
+  else if (c.k === 'media') { if (i === 0) { meta.users += 60; rate(5, .03); } }
+  beep(i === 0 ? 880 : 520, .06);
+  if (morningQ.length) showCard(); else showManage(c.k === 'opening');
+}
+function showIntro() {
+  mode = 'intro'; const s = load();
+  openModal(`<div class="sw-title">夜鹰代驾</div>
+  <p class="sw-ep">第一集 · 江城</p>
+  <div class="sw-crawl">
+    <p>每到夜里，喝了酒的人都在等司机。</p>
+    <p>你开了一家代驾公司。</p>
+    <p>点订单，派司机，把客人平安送回家。</p>
+  </div>
+  <p class="sub sw-note">账上亏空会有人借你周转一次。再亏，就破产。</p>
+  <div class="row2">${s ? `<button class="ghost" data-m="cont">继续第 ${s.day} 晚</button>` : '<span></span>'}<button class="btn" data-m="new">开一家新公司</button></div>`);
+  sheet.classList.add('sw');
+}
+function showManage(first) {
+  mode = 'manage'; const m = meta;
+  const chap = chOf();
+  const chBox = chap ? `<div class="fc hol"><b>第 ${chap.n} 章 · ${chap.t}</b><span>目标：${chap.goal}。${chap.need > 1 ? `${chap.streak ? '已连续' : '已达成'} ${m.chProg}/${chap.need} 晚。` : ''}</span></div>` : '';
+  const lockTxt = (n) => n > CHAPTERS.length ? '打完前三章开放' : `第 ${n} 章开放`;
+  let takeNote = '';
+  if (m.take === 0 && m.day > FREE_DAYS) { m.take = 1; takeNote = '开业免佣期结束了，抽成自动改成 10%。'; }
+  const fc = ensureFc(), sea = SEA_BY[fc.s], wxd = WEATHER[fc.wx], hol = holidayOf(m.day), nh = nextHoliday(m.day);
+  buildCity(fc.s);
+  const biz = VENUE_Z.map(z => { const k = bizK(sea, fc.wx, z, hol); return `<span class="${k > 1.08 ? 'up' : k < .92 ? 'down' : ''}">${BIZ[z]} <b>${k > 1.08 ? '↑' : k < .92 ? '↓' : '–'}${k.toFixed(1)}</b></span>`; }).join('');
+  const roster = m.drivers.map((d, i) => `<div class="rrow"><span>${d.name}</span><span class="num">★${d.stars.toFixed(2)}</span><div class="meter${d.morale < 35 ? ' red' : ''}" title="士气"><i style="width:${d.morale}%"></i></div><button class="mini" data-m="train:${i}" ${d.stars >= 4.95 || m.cash < 300 ? 'disabled' : ''}>培训 ¥300</button></div>`).join('');
+  const opsHtml = ['拉新', '留存', '司机'].map(c => `<div class="opcat">${c}</div><div class="ups">${Object.entries(OPS).filter(([, o]) => o.cat === c).map(([k, o]) => {
+    const on = !!m.ops[k], shut = !opOpen(k), lock = !on && o.minRate && m.rating < o.minRate;
+    return `<button class="up op${on ? ' own' : shut ? ' cant' : ''}" data-m="op:${k}" ${lock || shut ? 'disabled' : ''}><b>${o.n}</b><span>${o.d}</span><em>${shut ? lockTxt(chUnlock('ops', k)) : on ? '已开启 · 点击关闭' : lock ? `要口碑 ★${o.minRate}` : o.fixed ? `¥${o.fixed}/晚` : o.cost}</em></button>`;
+  }).join('')}</div>`).join('');
+  const ups = Object.entries(UPS).map(([k, u]) => {
+    const own = m.up[k], shut = !upOpen(k), can = !own && !shut && m.cash >= u.cost;
+    return `<button class="up${own ? ' own' : can ? '' : ' cant'}" data-m="up:${k}" ${own || !can ? 'disabled' : ''}><b>${u.n}</b><span>${u.d}</span><em>${own ? '已拥有' : shut ? lockTxt(chUnlock('ups', k)) : fmt(u.cost)}</em></button>`;
+  }).join('');
+  const dow = DOW[(m.day - 1) % 7];
+  openModal(`<h2>${first ? '开张前的准备' : '白天 · 经营'}</h2>
+  <div class="row2"><span>账上 <b class="num pos">${fmt(m.cash)}</b> · 用户 <b class="num">${m.users}</b></span><span class="sub">口碑 ★${m.rating.toFixed(2)} · 今晚 第${m.day}晚 ${dow}${DOW_MULT[(m.day - 1) % 7] > 1.2 ? '，周末单多' : ''}</span></div>
+  ${chBox}
+  <div class="fc"><b>收益 ×${incomeMult().toFixed(2)}</b><span>车费和全城单量的加成合在一起。下一样看家本事：累计净赚到 ${fmt(milestoneAt(m.msIdx))}（现在 ${fmt(m.earned)}）。</span>${Object.keys(m.buffs).length ? `<div class="chips">${Object.entries(m.buffs).map(([k, v]) => `<span>${BUFFS[k].n}${v > 1 ? ' ×' + v : ''}</span>`).join('')}</div>` : ''}</div>
+  ${m.rival ? `<div class="fc rv"><b>竞争对手：${RIVAL} · 份额约 ${Math.round(rivalEff() * 100)}%</b><span>${m.rival.tmp.length ? '它正在搞补贴或降价。' : ''}${m.counterSub > 0 ? `你的跟进补贴还剩 ${m.counterSub} 晚。` : ''}地图上穿紫衣服的是它的司机，会接走等太久的客人。签约商户的客人不容易被抢。</span></div>` : ''}
+  <h3>今晚预报</h3>
+  <div class="fc"><b>${sea.n}季第 ${(m.day - 1) % 4 + 1}/4 晚 · ${wxd.n} ${fc.temp}°</b><span>${wxd.tip}${wxd.dem > 1.02 ? `总单量 ×${wxd.dem.toFixed(2)}。` : ''}</span></div>
+  ${hol ? `<div class="fc hol"><b>今晚是${hol.n}</b><span>${hol.tip}${hol.dem !== 1 ? `总单量 ×${hol.dem.toFixed(2)}。` : ''}</span></div>` : ''}
+  <div class="biz">${biz}</div>
+  <p class="sub">${sea.note}${nh ? ` 下一个节日：第 ${nh.d} 晚 ${nh.h.n}。` : ''}</p>
+  <h3>司机 ${m.drivers.length}/${MAX_DRIVERS}</h3>
+  <div class="roster">${roster || '<p class="empty">一个司机都没有了。招人吧。</p>'}</div>
+  <div class="row2"><span class="sub">每人每晚保险 ¥${INS_PER_DRIVER}。条形是士气，太低会离职。培训 +0.15 星，★${VIP_STARS} 以上才能接 VIP。</span><button class="btn" data-m="hire" ${m.cash < hireCost() || m.drivers.length >= MAX_DRIVERS ? 'disabled' : ''}>招一个 ${fmt(hireCost())}</button></div>
+  <h3>定价</h3>
+  <div class="seg">${PRICES.map((p, i) => `<button class="${m.price === i ? 'on' : ''}" data-m="price:${i}"><b>${p.n}</b><span>${p.d}</span></button>`).join('')}</div>
+  <h3>公司抽成</h3>
+  <div class="seg seg4">${TAKES.map((p, i) => `<button class="${m.take === i ? 'on' : ''}" data-m="take:${i}" ${i === 0 && m.day > FREE_DAYS ? 'disabled' : ''}><b>${p.n}</b><span>${p.d}</span></button>`).join('')}</div>
+  <p class="sub">${takeNote}司机每单另交 ¥${INFO_FEE} 信息费。${m.take === 0 ? `免佣期招人只要 ¥200，还剩 ${Math.max(0, FREE_DAYS - m.day + 1)} 晚。` : ''}</p>
+  <h3>推广</h3>
+  <div class="row2"><span class="sub">${m.adsLeft > 0 ? `广告还剩 ${m.adsLeft} 晚，需求 +22%` : '在外卖平台和酒吧门口投广告，3 晚需求 +22%。'}</span><button class="btn" data-m="ads" ${!adsOpen() || m.cash < ADS_COST || m.adsLeft >= 6 ? 'disabled' : ''}>${adsOpen() ? `投 ${fmt(ADS_COST)}` : '第 2 章开放'}</button></div>
+  <h3>运营手段</h3>
+  <p class="sub">开着的每晚自动生效，费用在收工时结算。现在有 <b>${m.users}</b> 个用户，用户越多单越多。</p>
+  ${opsHtml}
+  <h3>装备与系统</h3>
+  <p class="sub">${m.up.auto ? '调度员小周在岗：普通单等 2 分钟没人管，就派给最近的空闲司机。' : '现在所有订单都要你亲手派。'}</p>
+  <div class="ups">${ups}</div>
+  <button class="btn" data-m="go">开始第 ${m.day} 晚</button>`);
+  updateHud();
+}
+function showSummary(sm, end) {
+  const s = sm.s, net = sm.net;
+  const rows = sm.drivers.sort((a, b) => b.earn - a.earn).map(d => `<div class="rrow"><span>${d.name}</span><span class="num">${d.trips}单</span><span class="sub">到手 ${fmt(d.earn)}${d.fat > .85 ? '，累坏了' : ''}</span></div>`).join('');
+  const notes = [];
+  if (s.rival) notes.push(`${RIVAL}今晚拿走了大约 ${Math.round(s.rival.share * 100)}% 的市场。口碑越高、广告越多，它的份额越小，跌到 6% 以下就会撤城。`);
+  if (s.lost > 4) notes.push(`有 ${s.lost} 个客人没等到司机。人手不够，或者派单太慢。`);
+  if (s.late > 3) notes.push(`${s.late} 单迟到。司机离热区太远，可以试试锂电折叠车或热区预测。`);
+  if (s.quits.length) notes.push(`${s.quits.join('、')} 嫌抽成太高、挣得太少，离职了。`);
+  notes.push(...(s.notes || []));
+  if (!notes.length && end !== 'rescue') notes.push('今晚很顺。');
+  let head = `<h2>第${sm.day}晚 收工</h2><p class="sub">${sm.hol ? sm.hol + ' · ' : ''}${sm.dow} · ${sm.wxn} · 凌晨 4:00</p>`;
+  let tail = `<button class="btn" data-m="manage">去安排明天</button>`;
+  if (end === 'bankrupt') { head = `<h2>公司破产了</h2><p>第 ${sm.day} 晚结束，账上 ${fmt(meta.cash)}。上次周转的钱还没缓过来，这次没人再借了。</p>`; tail = `<button class="btn" data-m="restart">重开一家</button>`; }
+  if (end === 'rescue') notes.unshift(`账上亏空了。几个老主顾凑了 ${fmt(sm.rescue)} 借给你周转，账上现在是 ${fmt(RESCUE_CASH)}。${RESCUE_CD} 晚之内再亏空，就真的破产了。`);
+  openModal(`${head}
+  <div class="ledger reveal">
+    <span>完成订单</span><span>${s.done}</span>
+    <span>客人走了 / 迟到</span><span>${s.lost} / ${s.late}</span>
+    ${s.rival ? `<span>被${RIVAL}抢走</span><span class="negc">${s.snatched} 单</span>` : ''}
+    <span>车费流水</span><span>${fmt(s.gross)}</span>
+    <span>司机所得</span><span class="negc">-${fmt(s.pay).replace('-', '')}</span>
+    <span>运营投入</span><span class="negc">-${fmt(s.opsCost).replace('-', '')}</span>
+    <span>司机保险</span><span class="negc">-¥${s.ins}</span>
+    ${(() => { const other = Math.round(net - (s.gross - s.pay - s.opsCost - s.ins)); return other ? `<span>夜里的决定等</span><span class="${other >= 0 ? 'pos' : 'negc'}">${fmt(other)}</span>` : ''; })()}
+    <span>口碑</span><span>★${sm.r0.toFixed(2)} → ★${sm.r1.toFixed(2)}</span>
+    ${s.users ? `<span>用户</span><span>${s.users.u0} → ${s.users.u1}（+${s.users.nu} / -${s.users.gone}）</span><span>老客留存</span><span>${(s.users.keep * 100).toFixed(1)}%/晚</span>` : ''}
+    <span class="tot">今晚净赚</span><span class="tot ${net >= 0 ? 'pos' : 'negc'}">${fmt(net)}</span>
+  </div>
+  <h3>司机</h3><div class="roster">${rows}</div>
+  <ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>
+  ${tail}`);
+  // 账目一行一行出现，每行一个音，最后的净赚放大；净赚为正时有上扬音效
+  const cells = sheet.querySelectorAll('.ledger span');
+  for (let i = 0; i < cells.length; i++) {
+    const row = Math.floor(i / 2), delay = .25 + row * .16;
+    cells[i].style.animationDelay = cells[i].classList.contains('tot') ? `${delay}s, ${delay + .28}s` : `${delay}s`;
+    if (i % 2 === 0) beep(620 + row * 45, .04, delay, .035);
+  }
+  if (net > 0) { const end = .25 + Math.floor(cells.length / 2) * .16; beep(1320, .08, end, .05); beep(1760, .16, end + .09, .05); }
+  updateHud();
+}
+
+// ================= audio =================
+let AC = null, muted = false, skipping = false;   // skipping: 一键跑完中，不出声、拍板走默认
+function unlockAudio() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+function beep(f, dur, delay = 0, vol = .05, type = 'square') {
+  if (!AC || muted || skipping) return;
+  try {
+    const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain();
+    o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+
+// ================= layout =================
+const app = document.getElementById('app'), mapWrap = document.getElementById('mapWrap');
+function layout() {
+  const dpr = window.devicePixelRatio || 1, cs = getComputedStyle(app);
+  const aw = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+  const hud = document.querySelector('.hud').offsetHeight;
+  const ah = app.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - hud - 12 - 4 - 170;
+  // whole device pixels per game pixel when that loses little; otherwise fill the width (uneven pixels are invisible at 3x screens)
+  const fit = Math.max(.5, Math.min(aw / W, ah / H)), kInt = Math.floor(fit * dpr) / dpr;
+  const s = kInt >= fit * .9 ? kInt : fit;
+  cv.style.width = (W * s) + 'px'; cv.style.height = (H * s) + 'px';
+}
+window.addEventListener('resize', layout);
+
+// ================= loop =================
+let last = performance.now();
+function frame(now) {
+  const dtR = Math.min(100, now - last); last = now;
+  if (mode === 'night' && speed > 0) { let dt = dtR / MIN_MS * speed; while (dt > 0 && mode === 'night' && speed > 0) { const s = Math.min(dt, .25); step(s); dt -= s; } }
+  render(now); updateHud(); panelTick(now);
+  requestAnimationFrame(frame);
+}
+// debug / balance hook (used for testing only)
+window.__sim = {get meta() { return meta; }, get night() { return night; }, step: (m) => { while (m > 0 && mode === 'night') { step(.25); m -= .25; } }, startNight, endNight, assign, avail, etaOf, doManage, startMorning, startRest, skipNight, rollBuffOffer, pickBuff, incomeMult, milestoneAt, BUFFS, nightFixedCost, chapterMetrics, advanceChapter, CHAPTERS, applyCard, applyDecision, spawnOrder, UPS, get card() { return morningQ[0] || null; }, get mode() { return mode; }, get lastEnd() { return lastEnd; }};
+// 规则数据导出（仅测试用，见 tools/prototype/export-proto-rules.mjs）：常量、城市、各张表。
+// 函数字段（卡片的文案、章节的 check）不导出，只导出标识和静态数据。
+window.__rules = {
+  consts: {TS, MW, MH, NIGHT_START, NIGHT_END, SPAWN_END, PATIENCE, RESCUE_CASH, RESCUE_CD, HIRE_COST, INS_PER_DRIVER, MAX_DRIVERS, ADS_COST, KM_PER_TILE, VIP_STARS, AUTO_RANGE, MANAGER_REST, FREE_DAYS, INFO_FEE, COUPON_NIGHT, BUFF_MAX, RIVAL_CH, RIVAL},
+  DOW, DOW_MULT, TAKE_MORALE, DRIVER_NAMES, PRICES, TAKES,
+  ROAD_R, ROAD_C, RIVER, RB, CB, ZONES, ZNAME, NAMES, grid: Array.from(grid), lots, blocks,
+  hqIdx: lots.indexOf(HQ), venues: venues.map(v => lots.indexOf(v)), dest: DEST.map(d => lots.indexOf(d)),
+  EXITS, EXIT_NAMES, AREAS, BRIDGES, ZD, GZ, GMAX, OWL_SHARE,
+  SEASONS, WEATHER, HOLIDAYS, NIGHT_EVENTS, OPS, UPS,
+  CARDS: CARDS.map(c => ({op: c.op || null, k: c.k || null, minCh: c.minCh || 0})),
+  DECISIONS: DECISIONS.map(d => ({k: d.k, needD: !!d.needD, prefer: d.prefer || null, needFree: d.needFree || 0})),
+  BUFFS, MILESTONES,
+  CHAPTERS: CHAPTERS.map(c => ({n: c.n, t: c.t, intro: c.intro, goal: c.goal, need: c.need, streak: c.streak, keys: c.keys, lesson: c.lesson, ops: c.ops, ups: c.ups})),
+  FREE_PLAY: {t: FREE_PLAY.t, intro: FREE_PLAY.intro},
+  METRIC: Object.fromEntries(Object.entries(METRIC).map(([k, m]) => [k, {n: m.n, d: m.d}])),
+};
+
+function boot(data) {
+  if (data && data.meta) meta = data.meta;
+  layout(); showIntro(); requestAnimationFrame(frame);
+}
+try {
+  const hot = window.claude && window.claude.hot;
+  if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({meta}));
+  if (hot && typeof hot.ready === 'function') hot.ready(boot); else boot(hot && hot.data);
+} catch (e) { boot(null); }
+})();
+</script>

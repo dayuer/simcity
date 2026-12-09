@@ -1,0 +1,10 @@
+[workspace]
+
+[package]
+name = "calendar-gen"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tyme4rs = "=1.5.1"
+serde_json = "1"
