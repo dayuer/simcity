@@ -5,6 +5,11 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# 导出 TypeScript 类型：TS_RS_EXPORT_DIR=ops/web/src/gen cargo test -p ops-protocol --features export
+# （根 .cargo/config.toml 的 TS_RS_EXPORT_DIR 指向代驾的目录，所以这里按需显式指定）
+export = []
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

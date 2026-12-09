@@ -29,6 +29,9 @@ export function layersOf(root) {
     // server crate 整体依赖各副本（接线在 games/），Cargo.toml 不查；只查 src/base 源码。
     { name: 'base', dir: 'apps/server/src/base', src: '.',
       forbidCrates: [...games, 'crate::games'], skipToml: true },
+    // 运营中台：不依赖任何副本 crate，游戏差异只来自 GM 清单（只查依赖，不查业务词：中台的注释和示例里会提到具体游戏）
+    { name: 'ops-hub', dir: 'ops/hub', forbidCrates: [...games], skipWords: true },
+    { name: 'ops-protocol', dir: 'ops/protocol', forbidCrates: [...games], skipWords: true },
   ];
 }
 
@@ -63,7 +66,7 @@ export function checkLayer(root, layer) {
       for (const c of layer.forbidCrates) {
         if (new RegExp(`\\b${c}::`).test(line)) errs.push(`${at} ${layer.name} 不能引用 ${c}::`);
       }
-      for (const w of BUSINESS_WORDS) {
+      for (const w of layer.skipWords ? [] : BUSINESS_WORDS) {
         if (line.includes(w)) errs.push(`${at} ${layer.name} 出现业务词「${w}」`);
       }
     });

@@ -9,10 +9,10 @@ SIM_OPS_DIR=${SIM_OPS_DIR:-$REPO_ROOT/ops}
 if [ ! -d "$SIM_OPS_DIR" ]; then
   SIM_OPS_DIR=$HOME/Beluga/liyuqing/sim-ops
 fi
-[ -f "$SIM_OPS_DIR/Cargo.toml" ] || { echo "SIM_OPS_DIR 不是 sim-ops checkout：$SIM_OPS_DIR" >&2; exit 2; }
+[ -f "$SIM_OPS_DIR/hub/Cargo.toml" ] || { echo "SIM_OPS_DIR 不是 sim-ops checkout：$SIM_OPS_DIR" >&2; exit 2; }
 
 command -v node >/dev/null || { echo "缺少 node（nvm v22.22.1）" >&2; exit 2; }
-[ -x "$SIM_OPS_DIR/target/debug/ops-hub" ] || { echo "ops-hub 二进制不存在，先跑 up.sh（会 cargo build -p ops-hub）" >&2; exit 2; }
+[ -x "$REPO_ROOT/target/debug/ops-hub" ] || { echo "ops-hub 二进制不存在，先跑 up.sh（会 cargo build -p ops-hub）" >&2; exit 2; }
 
 export SIM_PORT OPS_PORT SIM_PG_CONTAINER OPS_PG_CONTAINER OPS_DB_URL SIM_OPS_DIR
 exec node "$INTEG_DIR/verify-gm.mjs"

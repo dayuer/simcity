@@ -12,7 +12,7 @@ ssh() { command ssh -o ServerAliveInterval=20 -o ServerAliveCountMax=6 "$@"; }
 
 # simcity 单仓：以仓库根为基准，git 检查只看 ops/ 与 deploy/ops/
 cd "$(dirname "$0")/../.."
-if [ -n "$(git status --porcelain -- ops deploy/ops)" ]; then
+if [ -n "$(git status --porcelain -- ops deploy/ops Cargo.toml Cargo.lock)" ]; then
   echo "工作区有未提交的改动：只发布已提交的代码" >&2
   exit 1
 fi
@@ -39,8 +39,8 @@ if [ "$HTML_BYTES" -lt 200 ] || [ "$JS_BYTES" -lt 1024 ]; then
 fi
 
 # 2. 交叉编译静态链接的 ops-hub
-(cd ops && cargo zigbuild --release --locked --target "$TARGET" -p ops-hub)
-BIN="ops/target/$TARGET/release/ops-hub"
+cargo zigbuild --release --locked --target "$TARGET" -p ops-hub
+BIN="target/$TARGET/release/ops-hub"
 file "$BIN" | grep -q 'statically linked' || { echo "$BIN 不是静态链接，主机上的 alpine 跑不了" >&2; exit 1; }
 
 # 3. 本地构建 replay-worker（主机不联网执行 npm ci）

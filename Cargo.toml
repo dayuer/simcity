@@ -6,9 +6,10 @@ members = [
     "games/daijia/balance",
     "apps/server",
     "apps/loadtest",
+    "ops/hub",
+    "ops/protocol",
 ]
-# ops 与原型暂时各自独立，第二步再把 ops 并进来
-exclude = ["ops", "prototypes"]
+exclude = ["prototypes"]
 
 [workspace.package]
 edition = "2021"

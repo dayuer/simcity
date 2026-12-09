@@ -27,7 +27,7 @@ hmac = "0.12"
 rust-embed = "8"
 daijia = { path = "../../games/daijia/crate", features = ["schema"] }
 ts-rs = "12.0.1"
-ops-protocol = { git = "https://github.com/dayuer/sim-ops.git", tag = "ops-protocol-v0.2.0" }
+ops-protocol = { path = "../../ops/protocol" }
 schemars = "0.8"
 uuid = "1"
 # 微信小游戏登录调 jscode2session（M3）。只开 rustls，不引入系统 TLS。

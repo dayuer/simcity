@@ -2,7 +2,7 @@
 
 ## 目录结构
 
-本项目是 simcity 单仓里的 `ops/`（见根 `CLAUDE.md`）。暂时是独立 Cargo workspace，cargo 命令在 `ops/` 下跑。
+本项目是 simcity 单仓里的 `ops/`（见根 `CLAUDE.md`）。`hub`、`protocol` 是根 Cargo workspace 的成员，cargo 命令在仓库根跑（用 `-p ops-hub -p ops-protocol` 限定范围）。`apps/server` 通过 path 依赖 `ops/protocol`。
 
 - `protocol/`：中台与游戏共用的 GM 协议（请求/响应/清单类型及请求签名与验签）。
 - `hub/`：运营中台服务端（Rust 1.94 + Axum 0.8 + sqlx 0.8 + Postgres 17）。

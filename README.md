@@ -23,7 +23,7 @@ scripts/     check.sh 总入口、check-boundaries 分层检查
 scripts/check.sh --fast              # 边界 + 编译 + 单测
 cargo test --workspace --exclude balance --exclude loadtest
 cd apps/web && npm ci && npm run dev # 网页版开发服务器
-cd ops && cargo check --workspace    # 运营中台
+cargo test -p ops-hub -p ops-protocol  # 运营中台
 ```
 
 发布：`deploy/sim/release.sh`、`deploy/ops/release.sh`（只从 `main` 发布）。

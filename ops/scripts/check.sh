@@ -8,13 +8,17 @@ cd "$ROOT"
 step() { printf '\n==> %s\n' "$1"; }
 
 step "cargo fmt 检查"
-cargo fmt --all -- --check
+cargo fmt -p ops-hub -p ops-protocol -- --check
 
 step "cargo clippy（-D warnings）"
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy -p ops-hub -p ops-protocol --all-targets -- -D warnings
 
 step "cargo test（workspace）"
-cargo test --workspace
+cargo test -p ops-hub -p ops-protocol
+
+step "ops-protocol 导出的 TypeScript 类型与 web/src/gen 一致"
+TS_RS_EXPORT_DIR="$ROOT/web/src/gen" cargo test -p ops-protocol --features export
+git diff --exit-code -- web/src/gen
 
 step "前端 web（安装、typecheck、vitest、vite build）"
 (

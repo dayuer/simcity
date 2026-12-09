@@ -13,7 +13,7 @@ set -eu
 
 command -v docker >/dev/null || { echo "缺少 docker" >&2; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker 守护进程没在跑" >&2; exit 2; }
-[ -f "$SIM_OPS_DIR/Cargo.toml" ] || { echo "SIM_OPS_DIR 不是 sim-ops checkout：$SIM_OPS_DIR" >&2; exit 2; }
+[ -f "$SIM_OPS_DIR/hub/Cargo.toml" ] || { echo "SIM_OPS_DIR 不是 sim-ops checkout：$SIM_OPS_DIR" >&2; exit 2; }
 command -v cargo >/dev/null || { echo "缺少 cargo" >&2; exit 2; }
 command -v node >/dev/null || { echo "缺少 node（nvm v22.22.1）" >&2; exit 2; }
 
@@ -72,8 +72,8 @@ name = "超级代驾"
 gm_base_url = "http://127.0.0.1:$GM_PORT"
 prometheus_job = "sim"
 EOF
-(cd "$SIM_OPS_DIR" && cargo build -p ops-hub)
-OPS_BIN=$SIM_OPS_DIR/target/debug/ops-hub
+(cd "$REPO_ROOT" && cargo build -p ops-hub)
+OPS_BIN=$REPO_ROOT/target/debug/ops-hub
 DATABASE_URL=$OPS_DB_URL \
 OPS_CONFIG=$RUN_DIR/ops-hub.toml \
 GM_SECRET_DAIJIA=$GM_SECRET_HEX \

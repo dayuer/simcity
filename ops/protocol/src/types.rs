@@ -11,7 +11,8 @@ use ts_rs::TS;
 /// 游戏基本元信息。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GameInfo {
     pub id: String,
     pub name: String,
@@ -23,7 +24,8 @@ pub struct GameInfo {
 /// 玩家摘要字段类型。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub enum SummaryFieldType {
     Text,
     Int,
@@ -33,7 +35,8 @@ pub enum SummaryFieldType {
 /// 玩家摘要字段描述（由游戏清单声明，中台据此动态渲染）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct SummaryField {
     pub key: String,
     pub label: String,
@@ -45,7 +48,8 @@ pub struct SummaryField {
 /// 补偿/发放资源种类。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GrantKind {
     pub kind: String,
     pub label: String,
@@ -55,7 +59,8 @@ pub struct GrantKind {
 /// 运营动态配置项描述。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct OpsConfigSpec {
     pub schema: Value,
 }
@@ -63,7 +68,8 @@ pub struct OpsConfigSpec {
 /// 玩法数值配置仓库与校验 Schema 描述。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GameplayConfigSpec {
     pub repo: String,
     pub path: String,
@@ -73,7 +79,8 @@ pub struct GameplayConfigSpec {
 /// 游戏章节描述。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct ChapterInfo {
     pub n: u32,
     pub title: String,
@@ -82,7 +89,8 @@ pub struct ChapterInfo {
 /// `GET /gm/v1/manifest` 响应：游戏能力清单。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct Manifest {
     pub protocol: u32,
     pub game: GameInfo,
@@ -97,7 +105,8 @@ pub struct Manifest {
 /// `GET /gm/v1/players?q=` 返回的玩家简要信息。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct PlayerBrief {
     pub id: i64,
     pub company_name: Option<String>,
@@ -108,7 +117,8 @@ pub struct PlayerBrief {
 /// 玩家流水条目。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct LedgerEntry {
     pub id: i64,
     pub amount: i64,
@@ -123,7 +133,8 @@ pub struct LedgerEntry {
 /// `GET /gm/v1/players/{id}` 返回的玩家详情。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct PlayerDetail {
     pub id: i64,
     pub summary: BTreeMap<String, Value>,
@@ -141,7 +152,8 @@ pub struct PlayerDetail {
 /// 夜晚记录摘要。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct NightBrief {
     pub id: i64,
     pub status: String,
@@ -156,7 +168,8 @@ pub struct NightBrief {
 /// `GET /gm/v1/nights/{id}` 返回的完整夜晚回放记录。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct NightRecord {
     pub id: i64,
     pub player_id: i64,
@@ -180,7 +193,8 @@ pub struct NightRecord {
 /// `GET /gm/v1/players/{id}/commands` 返回的白昼指令历史条目。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct CommandEntry {
     pub cmd_id: String,
     pub cmd: Value,
@@ -192,7 +206,8 @@ pub struct CommandEntry {
 /// `POST /gm/v1/players/{id}/ban` 请求体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct BanRequest {
     pub reason: String,
 }
@@ -200,7 +215,8 @@ pub struct BanRequest {
 /// `POST /gm/v1/players/{id}/unban` 请求体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct UnbanRequest {
     pub reason: String,
 }
@@ -208,7 +224,8 @@ pub struct UnbanRequest {
 /// 通用写操作成功结果。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct ActionResult {
     pub ok: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -218,7 +235,8 @@ pub struct ActionResult {
 /// 单条资源发放项。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GrantItem {
     pub player_id: i64,
     pub kind: String,
@@ -228,7 +246,8 @@ pub struct GrantItem {
 /// `POST /gm/v1/grants` 请求体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GrantRequest {
     pub items: Vec<GrantItem>,
     pub key: String,
@@ -238,7 +257,8 @@ pub struct GrantRequest {
 /// 单玩家发放结果状态。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub enum GrantStatus {
     Granted,
     AlreadyGranted,
@@ -248,7 +268,8 @@ pub enum GrantStatus {
 /// `POST /gm/v1/grants` 单个玩家的发放结果。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GrantOutcome {
     pub player_id: i64,
     pub status: GrantStatus,
@@ -258,7 +279,8 @@ pub struct GrantOutcome {
 /// `POST /gm/v1/players/{id}/rename` 请求体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct RenameRequest {
     pub name: String,
     pub reason: String,
@@ -267,7 +289,8 @@ pub struct RenameRequest {
 /// `POST /gm/v1/players/{id}/restore` 请求体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct RestoreRequest {
     pub night_id: i64,
     pub dry_run: bool,
@@ -276,7 +299,8 @@ pub struct RestoreRequest {
 /// 存档恢复预演结果（`dryRun: true`）。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct RestorePreview {
     pub save_summary_before: BTreeMap<String, Value>,
     pub save_summary_after: BTreeMap<String, Value>,
@@ -289,7 +313,8 @@ pub struct RestorePreview {
 /// 存档恢复执行结果（`dryRun: false`）。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct RestoreResult {
     pub applied: bool,
     pub save_version: i64,
@@ -304,7 +329,8 @@ pub struct RestoreResult {
 /// 单项运营动态配置当前值。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct OpsConfigEntry {
     pub value: Value,
     pub version: i64,
@@ -317,7 +343,8 @@ pub type OpsConfigMap = BTreeMap<String, OpsConfigEntry>;
 /// `PUT /gm/v1/ops-config/{key}` 请求体。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct PutOpsConfigRequest {
     pub value: Value,
     pub expect_version: i64,
@@ -326,7 +353,8 @@ pub struct PutOpsConfigRequest {
 /// `PUT /gm/v1/ops-config/{key}` 响应体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct PutOpsConfigResponse {
     pub version: i64,
 }
@@ -334,7 +362,8 @@ pub struct PutOpsConfigResponse {
 /// 改名来源。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub enum NameChangeSource {
     Player,
     Gm,
@@ -343,7 +372,8 @@ pub enum NameChangeSource {
 /// 改名机审判定结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub enum NameVerdict {
     Pass,
     Risky,
@@ -353,7 +383,8 @@ pub enum NameVerdict {
 /// `GET /gm/v1/moderation/names` 返回的公司名变更记录。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct NameChange {
     pub id: i64,
     pub player_id: i64,
@@ -368,7 +399,8 @@ pub struct NameChange {
 /// `POST /gm/v1/gameplay-config/validate` 请求体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct ValidateGameplayConfigRequest {
     pub text: String,
 }
@@ -376,7 +408,8 @@ pub struct ValidateGameplayConfigRequest {
 /// `POST /gm/v1/gameplay-config/validate` 响应体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct ValidateGameplayConfigResponse {
     pub ok: bool,
     pub hash: Option<String>,
@@ -386,7 +419,8 @@ pub struct ValidateGameplayConfigResponse {
 /// GM 接口标准错误体。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GmError {
     pub code: String,
     pub message: String,
@@ -395,7 +429,8 @@ pub struct GmError {
 /// `GET /gm/v1/events` 返回的游戏业务事件记录。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename_all = "camelCase")]
+#[cfg_attr(feature = "export", ts(export))]
+#[ts(rename_all = "camelCase")]
 pub struct GameEventRecord {
     pub id: i64,
     pub player_id: i64,
