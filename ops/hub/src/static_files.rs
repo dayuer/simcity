@@ -1,4 +1,4 @@
-//! 可选前端静态资源目录服务（由 `STATIC_DIR` 指定，供生产容器内提供 `apps/ops-web/dist`）。
+//! 可选前端静态资源目录服务（由 `STATIC_DIR` 指定，供生产容器内提供 `ops/web/dist`）。
 
 use std::path::{Component, Path, PathBuf};
 

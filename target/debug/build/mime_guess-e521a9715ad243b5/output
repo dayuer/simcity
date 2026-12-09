@@ -1,0 +1,1 @@
+cargo:rustc-env=MIME_TYPES_GENERATED_PATH=/Users/liyuqing/sproot/simcity/target/debug/build/mime_guess-e521a9715ad243b5/out/mime_types_generated.rs

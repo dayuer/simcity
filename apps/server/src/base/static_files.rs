@@ -6,7 +6,7 @@ use axum::response::{IntoResponse, Response};
 use rust_embed::RustEmbed;
 
 #[derive(RustEmbed)]
-#[folder = "../../../apps/web/dist/"]
+#[folder = "../web/dist/"]
 struct Assets;
 
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";

@@ -3,9 +3,9 @@
 use std::process::Command;
 
 fn main() {
-    let dist = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/web/dist");
+    let dist = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../web/dist");
     let _ = std::fs::create_dir_all(&dist);
-    println!("cargo:rerun-if-changed=../../../apps/web/dist");
+    println!("cargo:rerun-if-changed=../web/dist");
 
     println!("cargo:rerun-if-env-changed=GIT_SHA");
     let sha = std::env::var("GIT_SHA")

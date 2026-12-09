@@ -1,6 +1,14 @@
 [workspace]
 resolver = "2"
-members = ["crates/simcore", "crates/city", "crates/daijia", "crates/server", "crates/loadtest", "crates/balance"]
+members = [
+    "platform/crates/*",
+    "games/*/crate",
+    "games/daijia/balance",
+    "apps/server",
+    "apps/loadtest",
+]
+# ops 与原型暂时各自独立，第二步再把 ops 并进来
+exclude = ["ops", "prototypes"]
 
 [workspace.package]
 edition = "2021"

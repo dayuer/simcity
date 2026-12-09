@@ -1,7 +1,7 @@
 #!/bin/sh
-# 发布 ops-hub 到生产机。在 Mac 上执行（本目录工作区必须干净，且当前提交必须在 origin/main 上）：
-#   deploy/release.sh
-# 步骤：构建前端 apps/ops-web/dist → 交叉编译静态 ops-hub → 打包 deploy/、二进制与 dist 传到主机
+# 发布 ops-hub 到生产机。在 Mac 上执行（ops/ 与 deploy/ops/ 工作区必须干净，且当前提交必须在 origin/main 上）：
+#   deploy/ops/release.sh
+# 步骤：构建前端 ops/web/dist → 交叉编译静态 ops-hub → 打包 deploy/、二进制与 dist 传到主机
 #       → 主机上 remote.sh：备份、建 ops-net、打镜像、启动、健康检查，失败自动回滚到上一版。
 set -eu
 HOST=${DEPLOY_HOST:-root@1.12.75.218}
@@ -10,11 +10,9 @@ TARGET=x86_64-unknown-linux-musl
 # 构建与上传时长时间没输出，国内链路会掐掉空闲连接：加保活
 ssh() { command ssh -o ServerAliveInterval=20 -o ServerAliveCountMax=6 "$@"; }
 
-# 本项目是 simcity 单仓里的子目录：以项目目录为根，git 检查只看本目录
-cd "$(dirname "$0")/.."
-PREFIX=$(git rev-parse --show-prefix)
-PREFIX=${PREFIX%/}
-if [ -n "$(git status --porcelain -- .)" ]; then
+# simcity 单仓：以仓库根为基准，git 检查只看 ops/ 与 deploy/ops/
+cd "$(dirname "$0")/../.."
+if [ -n "$(git status --porcelain -- ops deploy/ops)" ]; then
   echo "工作区有未提交的改动：只发布已提交的代码" >&2
   exit 1
 fi
@@ -30,9 +28,9 @@ SHORT=$(git rev-parse --short=12 HEAD)
 echo "发布 $SHORT 到 $HOST"
 
 # 1. 构建前端静态资源
-(cd apps/ops-web && npm ci --no-audit --no-fund && npm run build)
-HTML_BYTES=$(wc -c < apps/ops-web/dist/index.html | tr -d ' ')
-ENTRY_JS=$(ls apps/ops-web/dist/assets/index-*.js 2>/dev/null | head -n 1 || true)
+(cd ops/web && npm ci --no-audit --no-fund && npm run build)
+HTML_BYTES=$(wc -c < ops/web/dist/index.html | tr -d ' ')
+ENTRY_JS=$(ls ops/web/dist/assets/index-*.js 2>/dev/null | head -n 1 || true)
 JS_BYTES=0
 [ -n "$ENTRY_JS" ] && JS_BYTES=$(wc -c < "$ENTRY_JS" | tr -d ' ')
 if [ "$HTML_BYTES" -lt 200 ] || [ "$JS_BYTES" -lt 1024 ]; then
@@ -41,13 +39,13 @@ if [ "$HTML_BYTES" -lt 200 ] || [ "$JS_BYTES" -lt 1024 ]; then
 fi
 
 # 2. 交叉编译静态链接的 ops-hub
-cargo zigbuild --release --locked --target "$TARGET" -p ops-hub
-BIN="target/$TARGET/release/ops-hub"
+(cd ops && cargo zigbuild --release --locked --target "$TARGET" -p ops-hub)
+BIN="ops/target/$TARGET/release/ops-hub"
 file "$BIN" | grep -q 'statically linked' || { echo "$BIN 不是静态链接，主机上的 alpine 跑不了" >&2; exit 1; }
 
 # 3. 本地构建 replay-worker（主机不联网执行 npm ci）
-(cd replay-worker && npm ci --no-audit --no-fund && npm run build)
-if [ ! -f replay-worker/dist/main.js ] || [ ! -f replay-worker/dist/night_worker.mjs ]; then
+(cd ops/replay-worker && npm ci --no-audit --no-fund && npm run build)
+if [ ! -f ops/replay-worker/dist/main.js ] || [ ! -f ops/replay-worker/dist/night_worker.mjs ]; then
   echo "拒绝发布：replay-worker 构建产物缺失（dist/main.js 或 dist/night_worker.mjs）" >&2
   exit 1
 fi
@@ -55,12 +53,13 @@ fi
 # 4. 打包上传（git archive 只含已提交的 deploy/，再拷入二进制、dist 与 replay-worker 产物及生产依赖）
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-git archive "$SHA:$PREFIX" deploy | tar -x -C "$STAGE"
+mkdir "$STAGE/deploy"
+git archive "$SHA:deploy/ops" | tar -x -C "$STAGE/deploy"
 cp "$BIN" "$STAGE/deploy/ops-hub"
-cp -R apps/ops-web/dist "$STAGE/deploy/dist"
+cp -R ops/web/dist "$STAGE/deploy/dist"
 mkdir -p "$STAGE/deploy/replay-worker"
-cp replay-worker/package.json replay-worker/package-lock.json "$STAGE/deploy/replay-worker/"
-cp -R replay-worker/dist "$STAGE/deploy/replay-worker/dist"
+cp ops/replay-worker/package.json ops/replay-worker/package-lock.json "$STAGE/deploy/replay-worker/"
+cp -R ops/replay-worker/dist "$STAGE/deploy/replay-worker/dist"
 (cd "$STAGE/deploy/replay-worker" && npm ci --omit=dev --no-audit --no-fund)
 (cd "$STAGE/deploy" && shasum -a 256 ops-hub replay-worker/dist/main.js replay-worker/dist/night_worker.mjs > ops-hub.sha256)
 COPYFILE_DISABLE=1 tar --no-xattrs -czf "$STAGE/release.tgz" -C "$STAGE" deploy

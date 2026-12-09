@@ -1,0 +1,3 @@
+cargo:rerun-if-changed=../../../apps/web/dist
+cargo:rerun-if-env-changed=GIT_SHA
+cargo:rustc-env=GIT_SHA=6aa76af

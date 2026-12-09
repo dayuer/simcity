@@ -9,7 +9,7 @@ publish.workspace = true
 crate-type = ["rlib", "cdylib"]
 
 [dependencies]
-simcore = { path = "../simcore" }
-city = { path = "../city" }
+simcore = { path = "../../../platform/crates/simcore" }
+city = { path = "../../../platform/crates/city" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }

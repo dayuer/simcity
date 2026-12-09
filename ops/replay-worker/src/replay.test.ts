@@ -22,11 +22,11 @@ import { processClaimedJob } from "./main.js";
 import { ReplayExecutor } from "./runner.js";
 import type { NightRecord, ResolvedVersion } from "./types.js";
 
-// daijia-sim 与 sim-ops 同在 simcity 仓库根下
-const DAIJIA_SIM = fileURLToPath(new URL("../../../daijia-sim/", import.meta.url));
-const REAL_WASM_JS = `${DAIJIA_SIM}apps/web/src/games/daijia/wasm/node/daijia.js`;
-const REAL_CITY = `${DAIJIA_SIM}config/city.jsonc`;
-const REAL_CONFIG = `${DAIJIA_SIM}config/games/daijia.jsonc`;
+// ops 与 games、platform 同在 simcity 仓库根下
+const REPO = fileURLToPath(new URL("../../../", import.meta.url));
+const REAL_WASM_JS = `${REPO}games/daijia/web/wasm/node/daijia.js`;
+const REAL_CITY = `${REPO}platform/config/city.jsonc`;
+const REAL_CONFIG = `${REPO}games/daijia/config/daijia.jsonc`;
 
 function loadRealSim(): Record<string, (...args: unknown[]) => unknown> {
   const code = readFileSync(REAL_WASM_JS, "utf8");

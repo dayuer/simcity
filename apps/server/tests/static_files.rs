@@ -31,7 +31,7 @@ async fn get(app: &Router, path: &str) -> Response<Body> {
 }
 
 fn built() -> bool {
-    let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/web/dist/index.html");
+    let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("../web/dist/index.html");
     if !dist.exists() {
         eprintln!("跳过：apps/web/dist 未构建（在 apps/web 下运行 npm run build）");
     }
