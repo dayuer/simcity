@@ -1,0 +1,132 @@
+# sim-ops（运营中台）生产编排：装在主机 /opt/ops，compose 项目名 ops。
+# 由 deploy/release.sh 发布（会把本文件复制到 /opt/ops）；不要在主机上手改。
+#   启停：cd /opt/ops && docker compose up -d / docker compose down（不要加 -v）
+#   数据：/opt/ops/data/postgres（PostgreSQL 17）；备份 /opt/ops/data/backups（backup.sh，cron 每天 03:30）
+# 网络：ops-hub 接入外部网络 ops-net（容器名固定 ops-hub），供游戏侧 Caddy 通过 ops-hub:8090 反代访问。
+name: ops
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  ops-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: ops
+      POSTGRES_DB: ops
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-}
+    volumes:
+      - /opt/ops/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ops", "-d", "ops"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  ops-hub:
+    image: ${OPS_IMAGE:-ops-hub:local} # release.sh 传入 ops-hub:<提交>
+    container_name: ops-hub
+    restart: unless-stopped
+    logging: *logging
+    user: "10001:10001"
+    environment:
+      DATABASE_URL: postgres://ops:${DB_PASSWORD:-}@ops-db:5432/ops
+      LISTEN: 0.0.0.0:8090
+      OPS_CONFIG: /opt/ops/ops-hub.toml
+      STATIC_DIR: /usr/local/share/ops-web
+      GM_SECRET_DAIJIA: ${GM_SECRET_DAIJIA:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      ARTIFACTS_DIR: /data/artifacts
+      REPLAYS_DIR: /data/replays
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - /opt/ops/ops-hub.toml:/opt/ops/ops-hub.toml:ro
+      - /opt/ops/data/artifacts:/data/artifacts
+      - /opt/ops/data/replays:/data/replays
+    depends_on:
+      ops-db:
+        condition: service_healthy
+    networks:
+      - default
+      - ops-net
+
+  replay-worker:
+    image: ${REPLAY_WORKER_IMAGE:-replay-worker:local}
+    container_name: replay-worker
+    restart: unless-stopped
+    logging: *logging
+    user: "10001:10001"
+    environment:
+      DATABASE_URL: postgres://ops:${DB_PASSWORD:-}@ops-db:5432/ops
+      ARTIFACTS_DIR: /data/artifacts
+      REPLAYS_DIR: /data/replays
+    volumes:
+      - /opt/ops/data/artifacts:/data/artifacts:ro
+      - /opt/ops/data/replays:/data/replays
+    depends_on:
+      ops-db:
+        condition: service_healthy
+
+  ops-prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: ops-prometheus
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+    volumes:
+      - /opt/ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - /opt/ops/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+      - /opt/ops/data/prometheus:/prometheus
+    networks:
+      - default
+      - ops-net
+
+  ops-node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: ops-node-exporter
+    restart: unless-stopped
+    logging: *logging
+    pid: host
+    command:
+      - "--path.rootfs=/host"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+      - "--collector.textfile.directory=/textfile"
+    volumes:
+      - /:/host:ro
+      - /opt/node-exporter/textfile:/textfile:ro
+    networks:
+      - default
+
+  ops-grafana:
+    image: grafana/grafana:12.4.16
+    container_name: ops-grafana
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      GF_SERVER_ROOT_URL: https://ops.yaodriver.com/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - /opt/ops/data/grafana:/var/lib/grafana
+      - /opt/ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - /opt/ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - ops-prometheus
+    networks:
+      - default
+      - ops-net
+
+networks:
+  ops-net:
+    external: true

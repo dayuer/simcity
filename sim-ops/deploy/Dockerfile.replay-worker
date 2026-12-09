@@ -1,0 +1,11 @@
+# replay-worker 生产镜像：release.sh 在 Mac 上预构建 dist 与生产依赖 node_modules，
+# 在主机上用本地已有的 node:22-alpine 打包（国内主机不在线执行 npm ci）。
+FROM node:22-alpine
+WORKDIR /app
+COPY replay-worker/package.json replay-worker/package-lock.json ./
+COPY replay-worker/node_modules ./node_modules
+COPY replay-worker/dist ./dist
+USER 10001:10001
+ENV ARTIFACTS_DIR=/data/artifacts
+ENV REPLAYS_DIR=/data/replays
+ENTRYPOINT ["node", "dist/main.js"]

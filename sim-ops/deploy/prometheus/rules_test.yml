@@ -1,0 +1,191 @@
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 1. GameDown：up{job="sim"}==0 持续 2m 触发 critical，未满 2m 或正常时不触发
+  - interval: 1m
+    input_series:
+      - series: 'up{job="sim",instance="sim-server:9100"}'
+        values: "1 1 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: GameDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: GameDown
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: GameDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: sim
+              instance: sim-server:9100
+            exp_annotations:
+              summary: "游戏服务 sim-server 不可达（指标采集失败超过 2 分钟）"
+
+  # 2a. High5xx：5xx 占比 5% 持续 5m 触发 critical，未满 5m 不触发
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{route="/api/day",method="POST",status="200"}'
+        values: "0+95x15"
+      - series: 'http_requests_total{route="/api/day",method="POST",status="500"}'
+        values: "0+5x15"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: High5xx
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: High5xx
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "游戏接口 5xx 错误占比超过 2%（当前 5%）"
+
+  # 2b. High5xx：5xx 占比 1% 不触发
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{route="/api/day",method="POST",status="200"}'
+        values: "0+99x15"
+      - series: 'http_requests_total{route="/api/day",method="POST",status="500"}'
+        values: "0+1x15"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: High5xx
+        exp_alerts: []
+
+  # 3a. SettleFailures：10 分钟内新增结算失败触发 warning
+  - interval: 1m
+    input_series:
+      - series: 'settle_failures_total{path="finish"}'
+        values: "0 0 0 0 0 0 0 0 0 0 1"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: SettleFailures
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: SettleFailures
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              path: finish
+            exp_annotations:
+              summary: "近 10 分钟出现夜晚结算失败（路径 finish，次数 1）"
+
+  # 3b. SettleFailures：无新增失败不触发
+  - interval: 1m
+    input_series:
+      - series: 'settle_failures_total{path="finish"}'
+        values: "5+0x12"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SettleFailures
+        exp_alerts: []
+
+  # 4a. HashMismatchHigh：1 小时内哈希不一致占比 2% 触发 warning
+  - interval: 5m
+    input_series:
+      - series: 'http_requests_total{route="/api/night/finish",method="POST",status="200"}'
+        values: "0+100x12"
+      - series: "night_hash_mismatch_total"
+        values: "0+2x12"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: HashMismatchHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "近 1 小时夜晚哈希不一致占比超过 1%（当前 2%）"
+
+  # 4b. HashMismatchHigh：占比 0.5% 不触发
+  - interval: 5m
+    input_series:
+      - series: 'http_requests_total{route="/api/night/finish",method="POST",status="200"}'
+        values: "0+200x12"
+      - series: "night_hash_mismatch_total"
+        values: "0+1x12"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: HashMismatchHigh
+        exp_alerts: []
+
+  # 5a. DiskLow：根分区可用 10% 持续 5m 触发 warning，未满 5m 不触发
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",fstype="ext4",device="/dev/vda1"}'
+        values: "10+0x10"
+      - series: 'node_filesystem_size_bytes{mountpoint="/",fstype="ext4",device="/dev/vda1"}'
+        values: "100+0x10"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: DiskLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: DiskLow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              mountpoint: "/"
+              fstype: ext4
+              device: /dev/vda1
+            exp_annotations:
+              summary: "主机根分区剩余空间不足 15%（当前可用 10%）"
+
+  # 5b. DiskLow：可用 25% 且忽略 tmpfs 不触发
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",fstype="ext4",device="/dev/vda1"}'
+        values: "25+0x10"
+      - series: 'node_filesystem_size_bytes{mountpoint="/",fstype="ext4",device="/dev/vda1"}'
+        values: "100+0x10"
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",fstype="tmpfs",device="tmpfs"}'
+        values: "5+0x10"
+      - series: 'node_filesystem_size_bytes{mountpoint="/",fstype="tmpfs",device="tmpfs"}'
+        values: "100+0x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: DiskLow
+        exp_alerts: []
+
+  # 6a. BackupStale：备份新鲜（距今 < 26h）不触发
+  - interval: 1h
+    input_series:
+      - series: "sim_backup_last_success_timestamp_seconds"
+        values: "100000+0x30"
+    alert_rule_test:
+      - eval_time: 30h
+        alertname: BackupStale
+        exp_alerts: []
+
+  # 6b. BackupStale：备份过期超过 26h（93600s）且持续 5m 触发 critical
+  - interval: 1h
+    input_series:
+      - series: "sim_backup_last_success_timestamp_seconds"
+        values: "10000+0x30"
+    alert_rule_test:
+      - eval_time: 30h
+        alertname: BackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "游戏数据库备份超过 26 小时未成功或备份指标缺失"
+
+  # 6c. BackupStale：指标完全缺失（absent）持续 5m 触发 critical
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: BackupStale
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: BackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "游戏数据库备份超过 26 小时未成功或备份指标缺失"

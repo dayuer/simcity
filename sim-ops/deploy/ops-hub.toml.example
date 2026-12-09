@@ -1,0 +1,17 @@
+# 复制为 /opt/ops/ops-hub.toml，不放密钥（GM 密钥通过环境变量 GM_SECRET_<GAME_ID> 注入）
+
+[grant_caps]
+cash = 50000
+charges = 5
+tokens = 5
+
+[confirm_words]
+maintenance = "维护"
+
+[prometheus]
+url = "http://ops-prometheus:9090"
+
+[games.daijia]
+name = "超级代驾"
+gm_base_url = "http://sim-server:8081"
+prometheus_job = "sim"

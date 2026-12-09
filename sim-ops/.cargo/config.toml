@@ -1,0 +1,5 @@
+# ts-rs：由 ops-protocol 导出的 TypeScript 类型写到 apps/ops-web/src/gen
+[env]
+TS_RS_EXPORT_DIR = { value = "apps/ops-web/src/gen", relative = true }
+# i64 导出为 TypeScript number（整数金额、ID、Unix 毫秒时间戳都在 JS 安全整数范围内）
+TS_RS_LARGE_INT = "number"

@@ -1,0 +1,65 @@
+groups:
+  - name: sim_ops_alerts
+    rules:
+      - alert: GameDown
+        expr: up{job="sim"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "游戏服务 sim-server 不可达（指标采集失败超过 2 分钟）"
+
+      - alert: High5xx
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            (sum(rate(http_requests_total[5m])) > 0)
+          ) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "游戏接口 5xx 错误占比超过 2%（当前 {{ $value | humanizePercentage }}）"
+
+      - alert: SettleFailures
+        expr: sum by (path) (increase(settle_failures_total[10m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: '近 10 分钟出现夜晚结算失败（路径 {{ $labels.path }}，次数 {{ printf "%.0f" $value }}）'
+
+      - alert: HashMismatchHigh
+        expr: |
+          (
+            sum(increase(night_hash_mismatch_total[1h]))
+            /
+            (sum(increase(http_requests_total{route="/api/night/finish"}[1h])) > 0)
+          ) > 0.01
+        labels:
+          severity: warning
+        annotations:
+          summary: "近 1 小时夜晚哈希不一致占比超过 1%（当前 {{ $value | humanizePercentage }}）"
+
+      - alert: DiskLow
+        expr: |
+          (
+            node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay|squashfs|ramfs"}
+            /
+            (node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay|squashfs|ramfs"} > 0)
+          ) < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "主机根分区剩余空间不足 15%（当前可用 {{ $value | humanizePercentage }}）"
+
+      - alert: BackupStale
+        expr: |
+          (time() - max(sim_backup_last_success_timestamp_seconds) > 93600)
+          or absent(sim_backup_last_success_timestamp_seconds)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "游戏数据库备份超过 26 小时未成功或备份指标缺失"
