@@ -1,0 +1,15 @@
+# 确定性约束：模拟里不允许会因平台或库实现而不同的浮点超越函数，
+# 也不允许迭代顺序不固定的哈希集合。
+disallowed-methods = [
+  { path = "f64::exp", reason = "超越函数在不同平台结果可能不同，用整数或查表" },
+  { path = "f64::ln", reason = "超越函数在不同平台结果可能不同，用整数或查表" },
+  { path = "f64::powf", reason = "超越函数在不同平台结果可能不同，用整数或查表" },
+  { path = "f64::powi", reason = "超越函数在不同平台结果可能不同，用整数或查表" },
+  { path = "f64::sin", reason = "超越函数在不同平台结果可能不同，用整数或查表" },
+  { path = "f64::cos", reason = "超越函数在不同平台结果可能不同，用整数或查表" },
+  { path = "f64::mul_add", reason = "融合乘加在不同平台的舍入可能不同" },
+]
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "迭代顺序不固定，用 BTreeMap" },
+  { path = "std::collections::HashSet", reason = "迭代顺序不固定，用 BTreeSet" },
+]

@@ -1,0 +1,45 @@
+// 饲料加工坊 · 玩法数值配置（单一来源）
+// 与 config/city.jsonc 共享城市日历/天气事实，剧本数值全部收口于此。
+{
+  "economy": {
+    // 初始现金（元）
+    "initial_cash": 18000,
+    // 原料玉米采购单价（元/吨）
+    "corn_price_per_ton": 2380,
+    // 成品颗粒料出厂价（元/吨）
+    "pellet_price_per_ton": 3180,
+    // 每批标准进料车毛重基准（吨）
+    "truck_base_tons": 28.4,
+    // 每日厂房固定开销（电费/蒸汽/人工，元）
+    "daily_fixed_cost": 1250
+  },
+  "quality": {
+    // 水分合格线（%），超过该值需降价扣重或烘干
+    "max_moisture_pct": 14.0,
+    // 正常水分区间 [下限, 上限]
+    "moisture_range": [12.4, 15.2],
+    // 超水扣重比例（每超 1% 扣重百分比）
+    "excess_moisture_penalty_pct": 1.5
+  },
+  "production": {
+    // 8 道标准工艺流水线（对应厂房平面图）
+    "stages": [
+      "cleaner_sieve",
+      "magnetic_separator",
+      "hammer_mill",
+      "batching_scale",
+      "sealed_conveyor",
+      "horizontal_mixer",
+      "steam_pelletizer",
+      "cooler_grader"
+    ],
+    // 成品转化率（清理杂质 + 蒸汽损耗后的得率）
+    "yield_rate": 0.96,
+    // 冷却分级筛碎屑回流比例（回流至 7 号蒸汽制粒机二次制粒）
+    "crumb_recycle_rate": 0.06,
+    // 单辆出货卡车满载托盘数（东大门装车 4/4 发车）
+    "shipping_pallets_per_truck": 4,
+    // 每托盘折算吨数
+    "tons_per_pallet": 6.5
+  }
+}

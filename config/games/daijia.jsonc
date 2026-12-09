@@ -1,0 +1,1335 @@
+// 夜鹰代驾 · 玩法数值配置（单一来源）
+//
+// 这份文件里的数是代驾剧本的「玩法数值」：价格、抽成、概率、门槛、天数……
+// sim 的 Rust 代码和浏览器里的白天面板都从这一份读，不在代码里写死。
+// 城市本身的数（道路物理、地图比例、交通方式基础速度）在 config/city.jsonc。
+//
+// 怎么用：
+//   * 这是 JSON 加 // 注释（JSONC）。改完保存即可。
+//   * 仓库里这份是「默认配置」：编译时嵌进 sim，check.sh、golden 用例、确定性检查都用它。
+//   * 服务器运行时可以用环境变量 GAME_CONFIG_DIR=<目录> 指向另一个目录，
+//     里面放 city.jsonc 和 games/daijia.jsonc；文件里可以只写想改的字段，没写的回落到这份默认值。
+//     改完重启服务器生效，不用重新构建。
+//   * 浏览器端的 sim（wasm）会从服务器拉取同一份配置，两边用哈希核对，对不上会提示刷新、拒绝开局。
+//   * 字段名写错、类型不对、概率超出 0~1 这类问题，服务器启动时会直接报错退出，不会悄悄用默认值。
+//
+// 注意：改了任何数值都会改变模拟结果，已有存档里的历史夜晚用新数值重算不会一致；
+//       线上改数值前先想好这个（测试数据可以随便改）。
+{
+  "economy": {
+    // 企业月结账期（满 30 晚回款，DS-181）。
+    "receivable_days": 30,
+    // 「现金能撑几晚」低于该阈值时提前预警（DS-181）。
+    "cash_runway_warn_nights": 7.0,
+    // 签约商户每单返佣档位（元/单，DS-182）。
+    "partner_rebates": [3, 5, 8],
+    // 各返佣档位对应的签约商圈单量倍率（DS-182：¥3 时维持原 1.30 倍）。
+    "partner_rebate_mults": [1.3, 1.45, 1.65],
+    // 招一个司机的价格（免佣期半价，见 command 模块）。
+    "hire_cost": 600,
+    // 熟手招聘的固定价（不走免佣期半价，rw-spec 2026-11-20 §3）。
+    "senior_hire_cost": 1500,
+    // 招人可选押金（元，进负债，离职时退还；DS-191）。
+    "hire_deposit": 300,
+    // 收了押金的司机离职摇骰概率倍率（DS-191：0.6 × 0.45 = 0.27）。
+    "deposit_quit_mult": 0.45,
+    // 入职培训星级加成（第一晚不上线，星级 +0.1；DS-191）。
+    "training_stars_bonus": 0.1,
+    // 熟手的即战力属性（★/技能/士气）。
+    "senior_stars": 4.85,
+    "senior_skill": 1.05,
+    "senior_morale": 75,
+    // 每个司机每晚的保险（v13 main 的按人头保险；DS-171 起改按单收，见 INS_PER_ORDER）。
+    "ins_per_driver": 10,
+    // 电动车车价（DS-169 定价：司机自购 ¥2,000，公司收 30% 佣金 = ¥600）。
+    "ebike_price": 2000,
+    "ebike_comm": 600,
+    // 强制配车对司机的士气惩罚。
+    "ebike_force_morale": -15,
+    // 司机入职满多少晚后才考虑自愿购买电动车（DS-197：避免早期佣金过早冲高现金）。
+    "ebike_min_nights": 22,
+    // 原来的司机人数上限。v13 起招人不设上限；这个数只给平衡回归里的机器人当招人目标用。
+    "max_drivers": 12,
+    // 投一次广告的价格（3 晚需求 +22%）。
+    "ads_cost": 500,
+    // 开业免佣最多用到第几晚。
+    "free_days": 6,
+    // 司机每单另交的信息费（抽成档）。
+    "info_fee": 5,
+    // 免佣期每单信息费（DS-197：按单收保险后调高免佣期信息费以覆盖早期固定运营费）。
+    "free_info_fee": 6,
+    // 新人券每晚的实际成本（DS-197：从 90 降至 80，适度降低早期固定运营费）。
+    "coupon_night": 80,
+    // 门面房租：每晚固定开销，不论有没有生意都要付（DS-451 加的机制，负责人批准）。
+    // 拉的指标：Careless（什么都不做）第 1 章倒闭率 ≥ 20%、到第 3 章累计 ≥ 60%——没有它闲置公司永远不倒。
+    // 225 是轮 3/4 校准后的值（300 拖死 Default 第 2 章、180 养不活 Careless 目标；
+    // 225 让 Careless ch1 ~35%、Default ch2/ch3/ch4 的上限同时成立）。
+    "rent_per_night": 215,
+    // 同一个 BUFF 最多叠几层。
+    "buff_max": 3,
+    // 各星期的单量倍率，周一在前（平日 0.8–1.0，周五周六 1.3–1.6，周日 0.9）。
+    "dow_mult": [0.82, 0.85, 0.92, 1.0, 1.38, 1.52, 0.9],
+    // 抽成档位对应的每晚士气变化（免佣、10%、15%、20%）。
+    "take_morale": [10, 5, 1, -4],
+    // 兼职司机单晚折算工时（18:00–06:00 共 12 小时）。
+    "shift_hours": 12.0,
+    // 免佣期（抽成档 0）招普通司机的价格。
+    "hire_cost_free_take": 200,
+    // 「现金能撑几晚」估算：日烧钱的下限（元/晚）；最多往后推多少晚。
+    "runway_min_burn": 120.0,
+    "runway_horizon_nights": 365,
+    // 司机自愿买电动车的概率：clamp(base + (时薪 − hourly_from) × per_yuan, base, cap)。
+    "ebike_buy_base": 0.10,
+    "ebike_buy_hourly_from": 10.0,
+    "ebike_buy_per_yuan": 0.02,
+    "ebike_buy_cap": 0.85
+  },
+  // ───────── 代驾责任险（历史线任务 18）─────────
+  // 计费二选一：按单（司机每单代扣）或按人包月（公司按人头每月付）。
+  // 同一司机累计出险 max_strikes 次不再承保；当月理赔 ÷ 保费 > bad_ratio 算赔付率过高，
+  // 连续 bad_months_drop 个月过高保险方解约，本局买不了（跳年换保险方后清除）。
+  // 免责只做「私了不赔」一项（excluded）；「超时超距不赔」「30 分钟内报案」依赖事故
+  // 没有的时长和距离字段，不做（D8 第 10 条）。
+  "insurance": {
+    // 按单：每完成一单从司机收入里代扣（元）。
+    "per_order": 3,
+    // 按人包月：每人每月（元）。
+    "monthly_per_head": 120,
+    // 同一司机累计出险几次后不再承保。
+    // 轮 4（事故尾调轻的一部分，负责人批准）：2→3。第 4 章赔付中位 4 万的主因是司机出险两次后
+    // 失保，再出事故公司担 90%；多一档容错让大多数局保住保险保护。
+    "max_strikes": 3,
+    // 当月理赔 ÷ 保费 超过它算赔付率过高。
+    "bad_ratio": 2.0,
+    // 连续几个月赔付率过高，保险方解约。
+    "bad_months_drop": 3,
+    // 免责项：私了不赔（拍板里的私了/息事宁人是公司直接掏钱，不走保险、不进理赔账）。
+    "excluded": ["private_settle"]
+  },
+  // ───────── 运营手段与装备的价格 ─────────
+  "ops": {
+    // 每晚固定成本（元）。key 是运营手段：ground 门口地推、member 会员储值卡、recall 老客召回券、
+    // shuttle 接驳面包车。没列出的手段没有固定成本（按单或按人结算）。
+    "fixed": { "ground": 45, "member": 40, "recall": 30, "shuttle": 75 },
+    // 口碑门槛：低于它的晚上会被锁住或解约。enterprise = 企业月结。
+    "min_rate": { "enterprise": 4.6 },
+    // 各运营手段在夜里的效果。
+    "effects": {
+      // 会员储值卡：总单量倍率。
+      "member_demand": 1.08,
+      // 坏天气加价：总单量倍率（贵了少一点）和车费倍率。
+      "surge_bad_wx_demand": 0.9,
+      "surge_bad_wx_fare": 1.3,
+      // 门口地推：餐饮街、酒吧街的单量倍率。
+      "ground_zone": 1.15,
+      // 企业月结：商务区的单量倍率。
+      "enterprise_cbd": 1.4,
+      // 高峰补贴：peak_from–peak_to（游戏分钟）接到的客人，每单公司让给司机 peak_bonus 元。
+      "peak_from": 1320,
+      "peak_to": 1500,
+      "peak_bonus": 3.0,
+      // 接驳面包车：出城回程里骑车那段的时间倍率，和去热区的骑行速度倍率。
+      "shuttle_away": 0.5,
+      "shuttle_return_speed": 2.0
+    }
+  },
+  "equipment": {
+    // 装备买断价（元）：heat 热区预测、station 司机驿站、dashcam 行车记录仪。
+    // 司管已改成岗位 + 雇人 + 每晚工资，价格在 staff.manager_setup_cost。
+    "costs": { "heat": 2000, "station": 1500, "dashcam": 800 }
+  },
+  // ───────── 人力成本（规格 2026-11-22-labor-costs.md）─────────
+  "staff": {
+    // 开设司管岗位的一次性费用（元，含第 1 名司管）。
+    "manager_setup_cost": 6000,
+    // 岗位已开后再雇一名司管的招聘费（元）。
+    "manager_hire_cost": 800,
+    // 每名司管每晚的工资（元，车队当晚没出工也照付）。
+    "manager_wage": 120,
+    // 管理半径：每名司管能覆盖几个司机（按入职先后，老司机优先；覆盖外的司机不会自动去歇）。
+    "manager_span": 8,
+    // 老板自己每晚顺手处理几件客服事项（不花钱，保证个体户阶段不用招客服）。
+    "boss_cases": 2,
+    // 雇一名客服的招聘费（元）。
+    "cs_hire_cost": 300,
+    // 每名客服每晚的工资（元）。
+    "cs_wage": 100,
+    // 每名客服每晚处理几件。
+    "cs_cases": 6,
+    // 各类待处理事项每起算几件工作量。
+    "case_weight": {
+      // 客人投诉（含盟友接单的投诉）。
+      "complaint": 1,
+      // 难缠客人拍板（拒付、诬赖剐蹭、违规要求、大客户挑剔）。
+      "incident": 1,
+      // 轻事故（剐蹭）理赔。
+      "light_accident": 2,
+      // 重事故（伤人）理赔。
+      "heavy_accident": 5
+    },
+    // 积压超过几晚后升级。
+    "escalate_nights": 3,
+    // 事故理赔升级时当事司机的士气变化。
+    "escalate_morale": -5,
+    // 重事故升级时官司起诉概率的倍率。
+    "escalate_sue_mult": 1.2
+  },
+  // ───────── 系统服务费（规格 2026-11-22-labor-costs.md §3）─────────
+  "system": {
+    // 费率分档的统计窗口（晚数）。
+    "fee_window_nights": 30,
+    // 档位：[近 N 晚完成单数起点, 每单费（元）]。起点严格递增，第一项必须为 0。
+    // 前期单价压低（前 40 晚基本落在两档低费上，早期不变难），规模过 3,000 单/30 晚后
+    // 跳到企业档，系统费才明显吃利润、把长局的现金堆压到 ¥3 万–¥6 万。
+    // DS-306：企业档定在 2.9 —— 配合同期调轻的事故/官司赔付尾险（见 accident / lawsuit），
+    // 通关率 57.5%、占收入 22.7%、通关现金中位 ¥43,138 三项同时达标（规格 §8 有表）。
+    "fee_tiers": [[0, 0.3], [1500, 0.4], [3000, 2.9]],
+    // 热区预测的每单附加费（元）。
+    "heat_per_order": 0.3
+  },
+  // ───────── 夜晚储备和出车令的按时间补充（服务器计时）─────────
+  "refill": {
+    // 夜晚储备：每 60 分钟自动补 1 晚，最多存 5 晚（新账号从 5 晚开始）。
+    "charge_interval_min": 60,
+    "charge_cap": 5,
+    // 每个自然日（北京时间）自动补充最多 5 晚。当天额度用完后，从第二天 0 点重新计时；
+    // 在这之前储备用完只能看 30 秒经营小知识补一晚（不占这个额度）。
+    "charge_daily_max": 5,
+    // 出车令：每 4 小时补 1 张，最多 5 张。
+    "token_interval_min": 240,
+    "token_cap": 5
+  },
+  "night": {
+    // 开夜时刻（游戏分钟，18:00）。
+    "night_start": 1080,
+    // 收工时刻（30:00，即次日早上 6:00）。
+    "night_end": 1800,
+    // 新单截止时刻（29:30，即次日 5:30）。
+    "spawn_end": 1770,
+    // 没人接的订单客人肯等的时间（游戏分钟）。
+    "patience": 16,
+    // VIP 单要 ★几以上的司机才能接。
+    "vip_stars": 4.7,
+    // 自动派单的最远 ETA（分钟），超过不派。
+    "auto_range": 18.0,
+    // 司管安排司机去歇的疲劳线。
+    "manager_rest": 0.7,
+    // 点名调人一次最多调动几名司机（rw-spec §3.2）。
+    "call_zone_movers": 3,
+    // 点名调人的商圈槽冷却（游戏分钟）。
+    "call_cd": 15.0,
+    // 司机上线曲线：当晚出工的司机在 ramp_up_min 分钟内按顺序陆续上线（第一个 18:00 整，其余均匀错开），
+    // 每人上工 shift_min 分钟后收工（先上线的先下线，所以夜里在线人数先爬升、到顶峰、再逐步回落；不超过 night_end，
+    // 疲劳到线仍会提前下线）。上线时刻同时用于干坐在岗时长。
+    "ramp_up_min": 150.0,
+    "shift_min": 540.0,
+    // 检查点哈希采样间隔（tick 数，必须 >= 1；2880 / 60 = 48 个检查点）。
+    "checkpoint_ticks": 60
+  },
+  // 调度与撮合（规格 2026-11-21-dispatch-matching.md）。
+  "dispatch": {
+    // 批处理窗长（游戏分钟，必须是 0.25 的整数倍）：每过一个窗把等着的单一起派。
+    "batch_win": 1.0,
+    // 全局均衡策略的爆单加速：等着的单 ≥ global_burst_pool 时，批处理窗改为 global_burst_win（游戏分钟，0.25 的整数倍，
+    // 0.25 = 每个 tick 一批），让全城司机在爆单时一批接一批地奔赴；单子少时仍按 batch_win。只对「全局均衡」生效。
+    "global_burst_pool": 6,
+    "global_burst_win": 0.25,
+    // 召回分桶的边长（地块）。召回半径由 ETA 上限 × 最快骑车速度推出，不单独配。
+    "grid_cell": 8,
+    // 体力门槛：疲劳 + 预计本单疲劳不超过这个数才派。
+    "fat_cap": 1.0,
+    // 预计本单疲劳用的每分钟疲劳率不在这里配：直接读 drivers.fat_to_pickup（接驾骑车）和 drivers.fat_driving（开车），
+    // 和夜里状态机累计疲劳是同一来源。
+    // 偏远单的公里线（长途单一律算偏远）。
+    "remote_km": 14.0,
+    // 高分保口碑：★5.0 比 ★4.5 多减免几分钟（线性，★4.5 以下为 0）。
+    "quality_k": 3.0,
+    // 久未接单优先：每空闲 1 分钟减免几分钟，空闲分钟封顶。
+    "idle_k": 0.15,
+    "idle_cap": 20.0,
+    // 干坐惩罚：在岗满几小时、完单少于几单、扣多少士气。
+    "starve_min_hours": 4.0,
+    "starve_trips": 3,
+    "starve_morale": 2,
+    // 商圈溢价：扫描间隔（游戏分钟）、升档 / 降档的供需比。
+    "surge_win": 5.0,
+    "surge_up": 2.0,
+    "surge_down": 1.0,
+    // 供给：离本商圈场所入口几格以内的空闲司机算本商圈的运力。
+    "supply_tiles": 15,
+    // 需求：最近几分钟本商圈新生成的单按几成算进需求。
+    "recent_win": 10.0,
+    "recent_w": 0.5,
+    // 溢价档位（从 1.0 起严格递增），玩家可选的上限，默认上限，天气 × 商圈的总封顶。
+    "surge_levels": [1.0, 1.1, 1.2, 1.3, 1.5],
+    "surge_cap_options": [1.0, 1.2, 1.3, 1.5],
+    "surge_cap_default": 1.0,
+    "surge_total_cap": 1.8,
+    // 价格敏感度：劝退概率 = sens × surge_quit_k × (溢价 − 1)。
+    "sens_normal": 1.0,
+    "sens_vip": 0.3,
+    "sens_long": 0.6,
+    "surge_quit_k": 1.5,
+    // 每劝退一单按这个分数记一次口碑（满分 5）。
+    "surge_quit_score": 4.0,
+    // 运力引导：蹲守打分 + surge_pull × (溢价 − 1) × 10；升档时广播半径（地块）。
+    "surge_pull": 2.0,
+    "surge_broadcast_tiles": 25
+  },
+  // 路况：代驾对城市的反应。道路物理（通行成本档位、时段、封桥绕行）在 config/city.jsonc；
+  // 这里只配商圈高峰怎么把路压堵、散场爆单怎么加压。
+  // 压力 = 权重 × 当前曲线强度 / 当晚峰值 × 季节天气节日的商圈倍率 × 距离衰减。
+  "roads": {
+    // 商圈高峰影响的路格半径（到商圈地块出入口的曼哈顿距离），越远影响越小。
+    "zone_radius": 3,
+    // 各商圈高峰对周边路况的权重。
+    "zone_weight": { "food": 0.9, "night": 1.1, "snack": 0.6, "cbd": 0.8, "hotel": 0.3 },
+    // 散场爆单后，被点到的商圈周边额外加的压力和持续的分钟数。
+    "burst_add": 0.7,
+    "burst_dur": 30
+  },
+  // 需求端：今晚一共来多少单、各商圈什么时候来。
+  // 总单量 = base_orders × 周几 × 季节渗透 × 节日 × 天气 × 口碑 × 计价方案 × 广告 × 用户规模 × 运营手段。
+  "demand": {
+    // 总单量基数（单/晚）。v52 城市扩成 5×5 大街区后没有改它；v59 换真实日历后从 55 → 61：
+    // 真实日历节日晚占比从旧日历的约 60% 降到约 10%，前 40 晚平均日历倍率只有旧日历的 91.4%
+    // （1.2325 vs 1.3487，量化见 PR 平衡报告），基数 ×1.11 把平常晚子的需求补回旧日历水平之上一点
+    // （60 时司管中位压在 28 的边界上，61 让它回到区间中部）。
+    "base_orders": 61.0,
+    // 5×5 大街区抽场所的权重（行 = 竖向第 1–5 排，北→南；列 = 横向第 1–5 列，西→东；中心街区是第 3 排第 3 列）。
+    // 只决定「订单落在同类型的哪个街区」：先由潮汐曲线定各类型的单量份额，再在该类型的场所里按所在街区的权重抽，
+    // 所以权重改不了类型份额；每格都必须大于 0（每个街区都要出单）。街区的类型写在 sim 的 ZONES 里。
+    "block_weights": [
+      [1.0, 2.0, 2.0, 2.0, 1.0],
+      [3.0, 3.0, 4.0, 3.0, 2.0],
+      [3.0, 4.0, 5.0, 4.0, 3.0],
+      [2.0, 3.0, 3.0, 3.0, 2.0],
+      [1.0, 2.0, 2.0, 2.0, 1.0]
+    ],
+    // 口碑系数 = clamp(rating_base + (口碑/10 − rating_pivot) × rating_slope, rating_min, rating_max)。
+    "rating_base": 0.6,
+    "rating_pivot": 3.5,
+    "rating_slope": 0.35,
+    "rating_min": 0.35,
+    "rating_max": 1.05,
+    // 用户规模系数 = clamp(growth_base + 用户数 / growth_users, growth_min, growth_max)。
+    "growth_base": 0.45,
+    "growth_users": 700.0,
+    "growth_min": 0.5,
+    "growth_max": 2.8,
+    // 投放广告期间的总单量倍率。
+    "ads_mult": 1.22,
+    // 夜猫子时段（游戏分钟，23:00–26:00）：每层夜猫子 BUFF 让这段的单量多 owl_per_buff。
+    "owl_from": 1380,
+    "owl_to": 1560,
+    "owl_per_buff": 0.15,
+    // 各商圈的潮汐曲线（高斯）：强度 = w × exp(−(t − c)² / 2s²)。c_h 是高峰时刻（小时，24.7 即次日 00:42），s 是宽度（分钟）。
+    // 顺序决定全夜积分的累加顺序，改顺序会让模拟结果有极小差异。
+    "curves": [
+      {"zone": "food", "w": 1.0, "c_h": 20.5, "s": 70.0},
+      {"zone": "night", "w": 1.15, "c_h": 23.6, "s": 95.0},
+      {"zone": "snack", "w": 0.9, "c_h": 24.7, "s": 85.0},
+      {"zone": "cbd", "w": 0.55, "c_h": 20.8, "s": 55.0},
+      {"zone": "hotel", "w": 0.3, "c_h": 22.5, "s": 220.0}
+    ],
+    // 周一到周日（7 项）对曲线的调整。每项按商圈写：w=强度倍率，dc=高峰平移（分钟），s=宽度倍率；
+    // c_h / s_abs 直接指定高峰时刻（小时）/ 宽度（分钟），优先于 dc / s。没写的商圈用基准曲线。
+    "dow": [
+      // 周一：平日，酒吧夜宵略早
+      {"night": {"dc": -20.0, "s": 0.95}, "snack": {"dc": -20.0, "s": 0.95}},
+      // 周二
+      {"night": {"dc": -20.0, "s": 0.95}, "snack": {"dc": -20.0, "s": 0.95}},
+      // 周三
+      {"night": {"dc": -20.0, "s": 0.95}, "snack": {"dc": -20.0, "s": 0.95}},
+      // 周四：商务宴请多
+      {"cbd": {"w": 1.35, "dc": 15.0}, "food": {"w": 1.15, "dc": 10.0}},
+      // 周五：周末前夜，酒吧夜宵推迟并加宽
+      {"night": {"w": 1.25, "dc": 45.0, "s": 1.25}, "snack": {"w": 1.2, "dc": 45.0, "s": 1.25}, "food": {"dc": 20.0, "s": 1.15}, "cbd": {"w": 1.1}},
+      // 周六：全周最晚最宽，商务区相对回落
+      {"night": {"w": 1.3, "dc": 50.0, "s": 1.3}, "snack": {"w": 1.25, "dc": 50.0, "s": 1.3}, "food": {"w": 1.1, "dc": 20.0, "s": 1.15}, "cbd": {"w": 0.65}},
+      // 周日：最早收，高峰提前到 20:00 左右，23 点后很少
+      {"food": {"c_h": 20.0, "s_abs": 60.0}, "cbd": {"w": 0.6, "c_h": 19.8, "s_abs": 50.0}, "night": {"w": 0.65, "c_h": 21.2, "s_abs": 65.0}, "snack": {"w": 0.7, "c_h": 21.8, "s_abs": 65.0}, "hotel": {"c_h": 20.5, "s_abs": 120.0}}
+    ],
+    // 夏季夜宵季在周几调整之后再叠的调整（同上的写法，只认 dc 和 s）。
+    "summer": {"snack": {"dc": 25.0, "s": 1.15}},
+    // 节日：全城高峰平移（分钟）和加宽倍率。
+    "holiday_dc": -60.0,
+    "holiday_s": 1.25,
+    // 城市代驾渗透率按周缓慢上升（行业年增约 8%，每周约 +0.15%），封顶 penetration_cap。
+    // 从 calendar 组挪进 demand：这是代驾渗透率的增长，不是日历。
+    "penetration_yearly": 1.08,
+    "penetration_cap": 2.0
+  },
+  // 订单：每一单的类型、里程、车费加成、耐心和完单评分。
+  "orders": {
+    // VIP 单的概率（只在 vip_zones 里抽），每层 VIP BUFF 让概率乘 (1 + vip_per_buff)。
+    "vip_p": 0.09,
+    "vip_per_buff": 0.5,
+    "vip_zones": ["hotel", "cbd", "night"],
+    // VIP 单车费倍率。
+    "vip_fare_mult": 2.2,
+    // 长途单的概率（只在 long_zones 里抽，没抽中 VIP 才抽）。
+    "long_p": 0.1,
+    "long_zones": ["hotel", "cbd"],
+    // 长途里程 = long_km_min + 随机 × long_km_span。
+    "long_km_min": 35.0,
+    "long_km_span": 25.0,
+    // 市内里程 = city_km_min + 随机^city_km_pow × city_km_span（偏向短途）。
+    "city_km_min": 3.0,
+    "city_km_span": 15.0,
+    "city_km_pow": 1.6,
+    // 每层品牌 BUFF 的车费加成。
+    "brand_per_buff": 0.1,
+    // 签约商户的客人多等的时间（游戏分钟）。
+    "partner_patience_bonus": 4.0,
+    // 完单评分（1–5 星）和权重：口碑每单向这个分数靠拢 w。
+    // VIP：准时且司机不累给 vip_good，否则 vip_bad；疲劳超过 vip_tired_fat 算累。
+    "vip_good": 5.0,
+    "vip_bad": 3.0,
+    "vip_tired_fat": 0.6,
+    "vip_w": 0.06,
+    // 普通单：准时 on_time；迟到 late；等了 very_late_min 分钟以上 very_late；坏天气加价时 surge_bad_wx。
+    "on_time": 5.0,
+    "late": 4.1,
+    "very_late": 3.2,
+    "very_late_min": 25.0,
+    "surge_bad_wx": 4.6,
+    "normal_w": 0.03,
+    // 订单超时没人接（也没盟友接手）时的评分和权重。
+    "lost_score": 3.6,
+    "lost_w": 0.012
+  },
+  // 供给端：司机怎么移动、怎么累、怎么挑地方蹲单。
+  // 骑车 / 开车的基础速度是城市事实，在 config/city.jsonc 的 travel 里。
+  "drivers": {
+    // 骑车速度 = city travel.bike_speed × (有折叠电动车 ebike_mult) × 技能 × 天气 × (1 − fat_slow_k × max(0, 疲劳 − fat_slow_from))。
+    "ebike_mult": 1.35,
+    "fat_slow_from": 0.5,
+    "fat_slow_k": 0.5,
+    // 每分钟疲劳变化：空闲时恢复 fat_idle，骑车去热区 fat_returning，赶去接人 fat_to_pickup，开车 fat_driving。
+    "fat_idle": 0.0005,
+    "fat_returning": 0.0005,
+    "fat_to_pickup": 0.00175,
+    "fat_driving": 0.002,
+    // 出城回程每分钟的疲劳（再按 12 小时夜班折成 10/12）。
+    "fat_away": 0.0025,
+    // 每层铁人 BUFF 让上面这些疲劳增长少多少。
+    "fat_iron_per_buff": 0.15,
+    // VIP 单只派给疲劳不超过这条线的司机。
+    "vip_max_fat": 0.6,
+    // 休息时长（游戏分钟）和每分钟恢复的疲劳；有司机驿站时用 _station。
+    "rest_min": 30.0,
+    "rest_min_station": 15.0,
+    "rest_recover": 0.007,
+    "rest_recover_station": 0.014,
+    // 出城回程时间 = away_base_min + 公里 × (away_drive_per_km + away_bike_per_km / 电动车倍率 × 接驳车倍率)，四舍五入。
+    "away_base_min": 4.0,
+    "away_drive_per_km": 0.7,
+    "away_bike_per_km": 0.8,
+    // 挑热区：分数 = 需求 / 峰值 × demand − 距离 × dist − 超出本商圈按需求应得份额的空闲司机 × crowd + 重点商圈 focus_bonus + 随机 × jitter。
+    // 有热区预测时看 hot_lookahead 分钟后的需求，用 heat_* 这组权重。
+    "focus_bonus": 15.0,
+    "hot_lookahead": 25.0,
+    "heat_demand": 30.0,
+    "heat_dist": 0.4,
+    "heat_crowd": 10.0,
+    "heat_jitter": 4.0,
+    "plain_demand": 10.0,
+    "plain_dist": 0.6,
+    "plain_crowd": 8.0,
+    "plain_jitter": 5.0
+  },
+  "incident": {
+    // 持有商圈的车费加成（百分比）。
+    "owned_bonus_pct": 115,
+    // BUFF 三选一的候选数。
+    "buff_offer_size": 3,
+    // 服务态度投诉的星级线（★<4.75 的司机会被客人点名投诉，rw-spec §5.1）。
+    "rude_stars": 4.75,
+    // —— W3 难缠客人的数值（江城第一 §3.2；均为初值，平衡归 DS-213）——
+    // 拒付单息事宁人时公司补贴司机的钱（免单 + 工资照发的粗粒度折算）。
+    "faredodge_comp": 60,
+    // 拒付单据理力争时要回的车费。
+    "faredodge_fare": 80,
+    // 拒付单据理力争的成功率。
+    "faredodge_collect_p": 0.7,
+    // 诬赖剐蹭息事宁人的私了钱（比对方要的 ¥200 低：花钱买清净）。
+    "scratch_hush": 100,
+    // 诬赖剐蹭据理力争失败后照赔的钱。
+    "scratch_claim": 200,
+    // 违规要求照做后被查的概率。
+    "illegal_caught_p": 0.35,
+    // 违规被查的罚款。
+    "illegal_fine": 200,
+    // 大客户挑剔息事宁人的免单赔礼钱。
+    "vip_placate": 120,
+    // 大客户挑剔据理力争挽回的概率。
+    "vip_keep_p": 0.55,
+    // 大客户挑剔据理力争失败付的违约金。
+    "vip_penalty": 300,
+    // 拒付逃单的触发摇率（默认项要花钱，平衡回归压着它）。
+    "faredodge_fire_p": 0.3,
+    // 诬赖剐蹭的触发摇率。
+    "scratch_fire_p": 0.3
+  },
+  "accident": {
+    // 每完成一单的事故基础概率（其余系数在其上浮动）。
+    "trip_base_p": 0.005,
+    // 事故里重事故（伤人）的占比。
+    // 轮 4（负责人批准）：0.015→0.010。重事故一单就能把失保司机所在的公司打穿（公司担九成）。
+    "heavy_p": 0.010,
+    // 轻事故（剐蹭）定损区间（元，含两端）。
+    // 轮 4（负责人批准）：上界 15000→6000。轻事故累积是第 4 章赔付中位的另一来源（失保司机撞一次公司担九成）。
+    "light_claim": [3000, 6000],
+    // 重事故（伤人）定损区间（元，含两端）。
+    // DS-306：上界从 90 万收到 40 万 —— 长局里一单天价索赔（官司再一裁）就能把整个现金堆打没，
+    // 通关率因此卡在 43%，和「规模要有代价」的两项指标调不到一起（规格 §8 有实测）。
+    // 轮 4（负责人批准）：上界 40 万→25 万。第 4 章一单重事故的剩余层公司担九成，
+    // 失保司机撞上就是 ~4 万的当场出局；收上界让保险真的兜得住。
+    "heavy_claim": [100000, 250000],
+    // 车主交强险：财产损失限额（轻事故走这个）。
+    "jqx_prop_limit": 2000,
+    // 车主交强险：死伤残限额（重事故走这个）。
+    "jqx_injury_limit": 180000,
+    // 车主买了商业三者险的比例（其余只买了交强险；代驾责任险正是补这个缺口）。
+    "owner_biz_p": 0.7,
+    // 车主商业三者险每事故限额。
+    "biz_limit": 100000,
+    // 代驾责任险每事故限额（按单收的保险，¥2/单）。
+    "chauffeur_limit": 700000,
+    // 公司和司机分摊：司机担一成。
+    "driver_share": 0.1,
+    // 司机分摊封顶（元，从当晚收入里扣）。
+    "driver_share_cap": 5000,
+    // 轻事故处理定责耽误司机的时间（游戏分钟）。
+    "light_delay_min": 25.0
+  },
+  // 返程难：把客人送到偏远郊区后，司机半夜叫不到车、骑车回城太远，可能直接收工回家，
+  // 或者回城后今晚不肯再接远单。每送完一张偏远单摇一次。
+  // 概率 = base_p × (过了 late_from 乘 late_mult) × (坏天气乘 bad_wx_mult) × (1 + fat_k × 疲劳)
+  //        × (司机自己有折叠电动车乘 ebike_mult) × (开了接驳车乘 shuttle_mult)，封顶 max_p。
+  "return_trip": {
+    // 送出多少公里算偏远郊区（长途单 35–60km，市内单最多约 18km）。
+    "remote_km": 30.0,
+    // 基础概率。
+    "base_p": 0.2,
+    // 从这个时刻起没有末班车（游戏分钟，25:00 即凌晨 1 点）。
+    "late_from": 1500,
+    // 没有末班车时的概率倍率。
+    "late_mult": 1.6,
+    // 雨、暴雨、雪天的概率倍率。
+    "bad_wx_mult": 1.4,
+    // 疲劳系数：疲劳每到 1.0，概率多乘 (1 + fat_k)。
+    "fat_k": 1.0,
+    // 司机自己有折叠电动车时的概率倍率。
+    "ebike_mult": 0.6,
+    // 开了接驳车（运营手段 shuttle）时的概率倍率。
+    "shuttle_mult": 0.5,
+    // 概率上限。
+    "max_p": 0.8,
+    // 返程难里直接下线（今晚收工）的占比；其余回城后今晚拒接偏远单。
+    "offline_share": 0.4,
+    // 不下线的那部分：在郊区等车多耽误的时间（游戏分钟）。
+    "stuck_delay_min": 15.0,
+    // 返程难扣的士气。
+    "morale_hit": 4
+  },
+  "lawsuit": {
+    // 请律师的律师费（当场付）。DS-306：从 8000 收到 6000。
+    "lawyer_fee": 6000,
+    // 和解赔款占索赔额的比例（不赌胜率）。DS-306：从 0.45 收到 0.25。
+    "settle_share": 0.25,
+    // 请律师时公司全身而退的胜率。DS-306：从 0.55 提到 0.70。
+    "lawyer_win": 0.70,
+    // 硬扛时公司全身而退的胜率（赌）。
+    "tough_win": 0.15,
+    // 每多一层转单（经平台进来），公司更难说清，胜率再降这么多。
+    "layer_penalty": 0.15,
+    // 硬扛输了，判赔之外还要担的诉讼费等（倍数）。DS-306：从 1.2 降到 1.1。
+    "tough_loss_mult": 1.1,
+    // 伤人重事故之后，伤者起诉的概率。DS-306：从 0.6 降到 0.35。
+    "sue_after_heavy_p": 0.35,
+    // 官司拖多久出结果（天）：2–4 周。
+    "verdict_days": [14, 28],
+    // 和解结案的天数（一周内）。
+    "settle_days": 7,
+    // 判输时口碑降幅；判赢时小幅回升。
+    "lose_rating": 0.2,
+    "win_rating": 0.02,
+    // 官司记录最多留几条。
+    "log_max": 12
+  },
+  "alliance": {
+    "alliance_fee": 2500,
+    // 联盟解锁门槛（万象进城后才开放）：结盟/吞并要公司用户 ≥ min_users 且司机 ≥ min_drivers；
+    // 连横渠道合作门槛更高。参考：机器人玩家第 40 晚中位数约 2400 用户 / 12 司机。
+    "min_users": 2500,
+    "min_drivers": 10,
+    "channel_min_users": 3000,
+    "channel_min_drivers": 12,
+    "overflow_split_rate": 0.2,
+    // 盟友接溢出单（v44）：每家一晚最多接 司机数 × overflow_cap_per_driver 张，轮流分，接满看下一家，都满算丢单。
+    "overflow_cap_per_driver": 2,
+    // 盟友完单率：★4.5 时 85%，每高/低 0.1 星 ±3%，限制在 50%～97%；没跑成算我司丢单。
+    "ally_done_base": 0.85,
+    "ally_done_per_tenth": 0.03,
+    "ally_done_min": 0.5,
+    "ally_done_max": 0.97,
+    // 盟友跑成后被投诉的概率：★4.5 时 5%，每低 0.1 星 +1%（每高 0.1 星 -1%），最高 30%；投诉记在我司头上。
+    "ally_complaint_base": 0.05,
+    "ally_complaint_per_tenth": 0.01,
+    "ally_complaint_max": 0.3,
+    "acquire_cash_threshold": 1000,
+    "acquire_base_cost": 1500,
+    "acquire_per_driver_cost": 300,
+    "acquired_driver_morale": 42,
+    // 连横：四个跨界渠道。cost=签约费；demand_mult=全城散客单量倍率；
+    // zones+zone_mult=只对这些商圈生效的单量倍率（zones 为空表示不分商圈）。
+    "channels": [
+      { "key": "insurance", "name": "保险公司合作", "desc": "代驾券进车险礼包，全城散客单 +10%。", "cost": 5000, "demand_mult": 1.10, "zones": [], "zone_mult": 1.0 },
+      { "key": "bank", "name": "银行信用卡权益", "desc": "高端白金卡代驾权益，商务区/酒店区单量 +15%。", "cost": 5000, "demand_mult": 1.0, "zones": ["cbd", "hotel"], "zone_mult": 1.15 },
+      { "key": "dealer4s", "name": "4S 店保养取送车", "desc": "合作 4S 店保养代驾，全城单量 +8%。", "cost": 5000, "demand_mult": 1.08, "zones": [], "zone_mult": 1.0 },
+      { "key": "liquor", "name": "酒企宴席套餐合作", "desc": "酒水宴席随桌赠券，餐饮街/夜宵街单量 +15%。", "cost": 5000, "demand_mult": 1.0, "zones": ["food", "snack"], "zone_mult": 1.15 }
+    ]
+  },
+  "rivals": {
+    // 玩家开局初始全城份额（与 `initial_rivals()` 之和 = 1.0）。
+    "initial_player_share": 0.22,
+    // 开局的同城对手（初始份额加上面玩家份额必须等于 1）。style：price 价格屠夫 / merchant 商户关系户 / service 服务口碑派。
+    // rating 是十分之一分（44 = ★4.4），fare_plan 0 实惠 / 1 标准 / 2 尊享。
+    "initial": [
+      { "id": "jbkp", "name": "江北快跑", "style": "merchant", "fare_plan": 1, "rating": 44, "drivers": 6, "share": 0.28, "cash": 8000 },
+      { "id": "jisu", "name": "极速代驾", "style": "price", "fare_plan": 1, "rating": 42, "drivers": 5, "share": 0.26, "cash": 7000 },
+      { "id": "xingtu", "name": "星途代驾", "style": "service", "fare_plan": 1, "rating": 47, "drivers": 5, "share": 0.24, "cash": 9000 }
+    ],
+    // 对手降价促销期间，每家使玩家散客单量乘的倍率；对手常规价低于玩家当前方案时每家乘的倍率；压制下限。
+    "price_cut_mult": 0.88,
+    "cheaper_plan_mult": 0.94,
+    "walkin_floor": 0.55,
+    // 对手在某商圈抢签商户 / 蹲点时，该商圈单量乘的倍率；下限。
+    "signed_zone_mult": 0.82,
+    "squat_zone_mult": 0.92,
+    "zone_floor": 0.45,
+    // 对手当晚单量估算（用于每周份额结算）：占全城需求的比例、最低单量；
+    // 每 drivers_per_unit 个司机折算 1.0 运力（夹在 driver_k_range）；口碑 rating_base（十分之一分）折算 1.0（夹在 rating_k_range）；
+    // plan_k 按价格方案；降价期 price_cut_k；每个抢签/蹲点商圈各加 signed_zone_k / squat_zone_k。
+    "demand_share": 0.45,
+    "min_base_orders": 8.0,
+    "drivers_per_unit": 5.0,
+    "driver_k_range": [0.4, 2.5],
+    "rating_base": 45.0,
+    "rating_k_range": [0.7, 1.2],
+    "plan_k": [1.10, 1.0, 0.92],
+    "price_cut_k": 1.18,
+    "signed_zone_k": 0.08,
+    "squat_zone_k": 0.04,
+    // 新手保护：第几天起对手才会主动出招；每晚有一家出招的概率。
+    "protection_until_day": 4,
+    "act_p": 0.65,
+    // 补贴期对手每晚烧掉的现金（独立 / 已结盟）。
+    "subsidy_burn": 350,
+    "subsidy_burn_allied": 180,
+    // 盟友背叛：平常的概率 / 价格屠夫或现金低于 betray_low_cash 时的概率，背叛后降价晚数。
+    "betray_p": 0.025,
+    "betray_p_high": 0.06,
+    "betray_low_cash": 1500,
+    "betray_cut_days": 2,
+    // 各性格选动作的累计概率阈值：roll 小于第 1 个取第 1 个动作，小于第 2 个取第 2 个，小于第 3 个取第 3 个，否则第 4 个。
+    // 价格屠夫的动作顺序：降价 / 蹲点 / 抢商户 / 挖人；商户关系户：抢商户 / 蹲点 / 降价 / 挖人；服务口碑派：挖人 / 蹲点 / 抢商户 / 降价。
+    "action_cum_price": [0.50, 0.70, 0.85],
+    "action_cum_merchant": [0.45, 0.80, 0.92],
+    "action_cum_service": [0.45, 0.75, 0.90],
+    // 降价促销持续晚数。
+    "price_cut_days": 2,
+    // 挖人：车队人数大于 poach_min_drivers 且最低士气低于 poach_morale_below 才真挖走，否则士气降 poach_wobble_morale。
+    "poach_min_drivers": 4,
+    "poach_morale_below": 35,
+    "poach_wobble_morale": 5,
+    // 每家对手同时保持的签约商圈数 / 蹲点商圈数上限（超出挤掉最早的）。
+    "max_signed_zones": 2,
+    "max_squat_zones": 2,
+    "rival_news_max": 12,
+    // 树大招风：威胁度（§2）。威胁度区间 [share_from, share_to]，玩家份额领先所有对手时加成 leader_bonus；
+    // 出招概率 = act_p * (1 + threat * act_threat_k) 封顶 act_p_cap；
+    // 针对玩家出招门槛 target_threat；联手围攻门槛 gang_threat 与周判定概率 gang_p。
+    "share_from": 0.25,
+    "share_to": 0.45,
+    "leader_bonus": 0.2,
+    "act_threat_k": 0.8,
+    "act_p_cap": 0.95,
+    "target_threat": 0.6,
+    "gang_threat": 0.8,
+    "gang_p": 0.3,
+    // 价格战事件与拍板（§3）：跟降车费折扣 follow_fare；拼服务散客单减半口碑线 service_rate；
+    // 补贴老客每单金额 loyal_sub；对手每晚烧钱 war_burn；退出价格战现金线 war_exit_cash；
+    // 单次最长持续晚数 war_max_nights；结束后冷却晚数 war_cooldown。
+    "follow_fare": 0.88,
+    "service_rate": 4.6,
+    "loyal_sub": 4,
+    "war_burn": 400,
+    "war_exit_cash": 1000,
+    "war_max_nights": 10,
+    "war_cooldown": 14,
+    // 挖角潮与留人（§4）：开价目标人数 poach_targets；加留人奖每人 retain_bonus；
+    // 离开基础概率 poach_leave_base、每士气影响 poach_leave_per_morale、黄金司机减免 poach_leave_gold_bonus、概率区间 poach_leave_range。
+    "poach_targets": 3,
+    "retain_bonus": 300,
+    "poach_leave_base": 0.5,
+    "poach_leave_per_morale": 0.01,
+    "poach_leave_gold_bonus": 0.1,
+    "poach_leave_range": [0.1, 0.8],
+    // 新对手进城（§6）：被吞并/退出后进城间隔周数 entrant_gap_weeks；初始现金区间 entrant_cash；
+    // 开业大促晚数 entrant_promo_nights；候选名字名单 entrant_names；独立对手数量范围 independent_rivals_range。
+    "entrant_gap_weeks": 6,
+    "entrant_cash": [20000, 40000],
+    "entrant_promo_nights": 4,
+    "entrant_names": ["飞驰代驾", "安途代驾", "顺风鸟", "金牌代驾", "老友代驾", "捷行代驾", "龙行代驾", "青鸟代驾"],
+    "independent_rivals_range": [2, 4]
+  },
+  "characters": {
+    // 被开除的司机至少经过多少天后出现在对手事件里（2 周 = 14 天）。
+    "fired_to_rival_days": 14,
+    "memory_tags_max": 6
+  },
+  "retention": {
+    // 司机留存（v46）：司机不是买断的资产，每晚拿自己的单位时间净收入、空驶率和城市行情比，
+    // 比不过就掉士气，士气太低就退网。玩家靠抽成档、冲单奖励、控制车队规模和招募广告维持运力。
+    // 城市平均预期时薪（元/在线小时）。按正常开局定：4 个司机、抽成 15% 时每人约 ¥30/小时，大致不加不减；
+    // 经营得好的车队（平衡机器人下中位约 ¥70–90）收入项加到上限，和旧规则「一晚挣过 260 元 +4」相当。
+    "expect_hourly": 30.0,
+    // 滑动平均权重：每晚新数据占 30%，看的是近一周左右的长期水平。
+    "ema_w": 0.3,
+    // 一晚在线不到 60 分钟不计入（早早收工的不算数）。
+    "min_online_min": 60.0,
+    // 时薪比预期每高 / 低 10%，士气每晚 ±1.5；收入项每晚最多 +4、最多 −4。
+    "income_per_10pct": 1.5,
+    "income_morale_max": 4,
+    "income_morale_min": -4,
+    // 空驶率超过 70% 后，每多 10 个百分点士气每晚 −2.5，最多 −6（平衡机器人下空驶率中位约 0.5–0.6）。
+    "idle_tol": 0.7,
+    "idle_per_10pct": 2.5,
+    "idle_morale_min": -6,
+    // 嫌挣得少、今晚没上线（不是轮休）的司机也照长期时薪和空驶率掂量，只扣不加，每晚最多 −1：
+    // 士气 70 的人连着一个多月不来才会退网。
+    "offline_morale_min": -1,
+    // 收工疲劳超过 0.85 算累坏，士气 −6。
+    "fatigue_level": 0.85,
+    "fatigue_morale": -6,
+    // 士气低于 25 每晚有 60% 概率离职（收了押金的再乘 economy.deposit_quit_mult）。
+    "quit_morale": 25,
+    "quit_p": 0.6,
+    // 白天面板把士气低于 40 的司机算作「有离职风险」。
+    "risk_morale": 40,
+    // 招募广告：¥900 投 3 晚，最多排 6 晚。
+    "recruit_cost": 900,
+    "recruit_nights": 3,
+    "recruit_max_left": 6,
+    // 投放期间每晚摇 3 次，每次来一个人的概率 = 20% × 车队平均时薪 ÷ 预期时薪，最高 55%。
+    // 防止中后期高时薪车队一次广告涌入 7–8 名新人瞬间击穿司管覆盖半径；折合 ¥180–¥500/人。
+    "recruit_tries": 3,
+    "recruit_base_p": 0.2,
+    "recruit_p_max": 0.55,
+    // 应聘来的司机冲着收入来，初始士气 75（直接招的是 70）。
+    "recruit_morale": 75
+  },
+  "reputation": {
+    // 区域口碑（v49）：9 个商圈各有一份口碑（星），每晚按这个商圈的等车时长、取消率和接单司机的星级打一个服务分，
+    // 口碑向服务分慢慢靠；口碑高的商圈新单多，口碑差的商圈客人改叫别家。全局口碑（state.rating）照旧，另外乘在全城单量上。
+    // 初始 4.2 星，也是倍率 = 1 的中性点（平衡机器人下有单商圈的口碑大多在 3.5–4.5 之间）。
+    "start": 4.2,
+    "neutral": 4.2,
+    // 等车 10 分钟以内满分，之后每多等 1 分钟扣 0.1 星（等 25 分钟 → 3.5 星）。
+    "wait_ok_min": 10.0,
+    "wait_per_min": 0.1,
+    // 取消率每 10 个百分点扣 0.6 星（取消一成 → 4.4 星，取消三成 → 3.2 星）。
+    "cancel_per_10pct": 0.6,
+    // 服务分 = 等待 40% + 取消 40% + 司机星级 20%。
+    "w_wait": 0.4,
+    "w_cancel": 0.4,
+    "w_driver": 0.2,
+    // 每晚向服务分靠 20%；一晚不到 20 单的商圈按单量比例少动（冷门商圈的口碑不会被一两单带歪）。
+    "ema_w": 0.2,
+    "full_orders": 20.0,
+    // 口碑比 4.2 星每高 / 低 1 星，这个商圈的新单 ±15%，最多 −25%、+10%。
+    // 4.5 星时的倍率 0.8、上限 +10% 试过：长局达标从 69/120 掉到 35/120，罚得太狠。
+    "mult_per_star": 0.15,
+    "mult_min": 0.75,
+    "mult_max": 1.1
+  },
+  "ledger": {
+    // 存档里保留最近多少晚的每日快照（经营面板「账本」页签的折线图）。只影响报表，不影响玩法。
+    "history_days": 60
+  },
+  "platform": {
+    "news_max": 12,
+    // 市场台阶（历史线 D6）：从 from 起生效，取日期最近的一档。飞鸽代驾是常驻的自营平台，不是补贴窗口。
+    // walkin_mult：对全城散客单量的倍率；poach_p：每晚挖走士气最低的一名司机的概率（司机数需大于 poach_min_drivers）。
+    // take：该台阶下平台对司机运力的抽成（江城八年 15%→20%：抽成高了司机挣得少，挖人概率相应降低）。
+    // 数字是设定值，任务 23 调。
+    "market": [
+      // 轮 4：walkin_mult 0.45→0.62、0.60→0.78、0.60→0.88，poach_p 0.02→0.03（第 2 章被挖目标
+      // 「零被挖」占比卡在 71% 出不了区间，挖角率抬高让分布散开）。第 2–5 章的散客盘子是收入的地基。
+      // （0.85 两试均败：事故赔付随单量同步涨，第 4 章倒闭率对需求地板不敏感——它卡在保险出险。）
+      // 轮 0 实测第 2/3 章收支结构性为负（配上门店房租活不下去）；先抬散客，再谈天数和房租。
+      { "from": {"y": 5, "m": 1, "d": 1}, "name": "飞鸽代驾", "walkin_mult": 0.62, "poach_p": 0.030, "take": 0.15 },
+      { "from": {"y": 6, "m": 11, "d": 15}, "name": "飞鸽代驾", "walkin_mult": 0.78, "poach_p": 0.030, "take": 0.15 },
+      { "from": {"y": 8, "m": 1, "d": 1}, "name": "飞鸽代驾", "walkin_mult": 0.88, "poach_p": 0.018, "take": 0.20 }
+    ],
+    // 补贴波（历史线 D6）：有进场日和停补日，每个波只有一轮（多轮补贴战删）。
+    // 快马：江城六年 7/28 进场、10/1 停补（史料里的快马大战）；前四周沿用旧补贴期曲线（散客单掉 22%–38%），之后保持 0.62 到停补。
+    // 万象：第 5 章（江城十五年 4/1 进场、8/31 停补），低价内卷不是补贴大战，散客倍率温和、不抢单。
+    "waves": [
+      { "key": "kuaima", "name": "快马代驾",
+        "enter": {"y": 6, "m": 7, "d": 28}, "ebb": {"y": 6, "m": 10, "d": 1},
+        // 轮 4：波内散客地板 0.62→0.78、停补后 0.85→0.90。波线叠加市场倍率后第 3 章实际散客只有 ~0.28，
+        // 是第 3 章收入塌陷的主因；地板抬到 0.78 让战争期仍保有 ~0.48（房租 240 时第 3 章要养得活）。
+        "walkin_mult_by_week": [0.78, 0.68, 0.78, 0.70, 0.78, 0.78, 0.78, 0.78, 0.78, 0.78, 0.78, 0.78, 0.78],
+        "walkin_mult_after": 0.90, "snatch_p": 0.015, "snatch_p_squat": 0.022,
+        "morale_delta_subsidy": -1, "morale_delta_ebb": 2, "subsidy_event_p": 0.22, "ebb_event_p": 0.35,
+        "event_days": [
+          // 飞鸽回击的全城免单周三（历史线任务 16）：波窗口内 8 月起每周三，
+          // 当晚全城需求 ×3、自家电话单被分流 ×0.6；当天不让快进。
+          { "weekday": 2, "from": { "y": 6, "m": 8, "d": 1 }, "to": { "y": 6, "m": 9, "d": 30 },
+            "dem": 3.0, "walkin": 0.6, "headline": "feige_free_day" }
+        ] },
+      { "key": "wanxiang", "name": "万象出行",
+        "enter": {"y": 15, "m": 4, "d": 1}, "ebb": {"y": 15, "m": 8, "d": 31},
+        // 轮 4：万象波地板 0.75–0.85→0.82–0.92（叠加市场 0.85 后有效散客 ~0.72，第 5 章要养得起车队）。
+        "walkin_mult_by_week": [0.94, 0.90, 0.87, 0.84],
+        "walkin_mult_after": 0.86, "snatch_p": 0.0, "snatch_p_squat": 0.0,
+        "morale_delta_subsidy": -1, "morale_delta_ebb": 0, "subsidy_event_p": 0.15, "ebb_event_p": 0.0 }
+    ],
+    "poach_min_drivers": 4,
+    "poach_morale_below": 38,
+    "poach_p": 0.35,
+    "wobble_morale": 3,
+    "ebb_return_morale": 4,
+    "ebb_memory_delta": -5,
+    "burn_per_order": 8,
+    "ally_betray_mult": 2.0,
+    // 用户叛逃与停补（§5.1）：散客用户每晚基础叛逃比例 defect_rate；平台基准口碑 rating_wanxiang；
+    // 口碑每高 0.1 星叛逃降低 defect_rating_relief；停补期用户回流比例 return_share（随口碑和等车时长浮动）。
+    "defect_rate": 0.035,
+    "rating_wanxiang": 4.5,
+    "defect_rating_relief": 0.10,
+    "return_share": 0.30,
+    "return_share_min": 0.10,
+    "return_share_max": 0.60,
+    "return_rating_k": 0.15,
+    "return_pickup_pivot": 15.0,
+    "return_pickup_k": 0.01
+  },
+  "contracts": {
+    // 服务商合同（历史线 D7/D8）：快马、万象共用同一套引擎，数据不同。
+    // 规则单方改的答复窗口，晚数：通知卡推过来，`notice_nights` 晚没答复视为接受——历史线任务 14。
+    "notice_nights": 3,
+    "defs": [
+      {
+        // 快马服务商合同（第 3 章剧情，量级按规格 §3.2「量级小」；比例是设定值，任务 23 调）。
+        "key": "kuaima",
+        "name": "快马服务商合同",
+        "offer_from": { "y": 6, "m": 7, "d": 28 },
+        "offer_ch": 2,
+        // 轮 4：fixed_fee 维持 3 万，traffic_by_tier[1] 0.35→0.30。轮 0 的「签合同是陷阱」结论是
+        // 机器人口径错了（Contract 从开局就不拉新），机器人对齐后 0.35 时比 1.50 略高，0.30 落进区间。
+        // 轮 4：fixed_fee 30000→50000（Default 经济调活后合同显得白捡：30k 时比 1.87、36k 1.615、
+        // 45k ~1.45；50k 主跑 1.38 但留出 1.413 压线，52k 把两个样本都收进 [0.7, 1.4]）。
+        "fixed_fee": 52000,
+        "tranches": [0.3, 0.5, 0.2],
+        "setup_nights": 7,
+        "open_nights": 14,
+        "deposit": 8000,
+        "deposit_topup_nights": 5,
+        "attach_rate": 0.02,
+        "platform_take": 0.20,
+        "saas_per_order": 0.2,
+        // 轮 4：commission_by_tier[1] 0.08→0.03、traffic_by_tier[1] 0.35→0.22。机器人对齐后
+        // 原值（3 万/0.35）的合同比是 1.87——合同白捡；压佣金和导流把两条路拉回等价。
+        "commission_by_tier": [0.10, 0.03, 0.06, 0.04],
+        "traffic_by_tier": [0.50, 0.22, 0.20, 0.05],
+        "fixed_per_night": 20,
+        "layers": 2,
+        "solicit_ops": ["coupon", "ground", "referral", "member", "recall"],
+        "solicit_detect_p": 0.10,
+        "solicit_fine": 3000,
+        "solicit_max": 3,
+        "ebb_traffic_k": 0.5,
+        "screen": { "reject_ratio": 0.19 },
+        "summary": [
+          "开城固定费五万二，分三笔：签约当天付三成，七晚后系统对接好再付五成，十四晚开城付清尾款。",
+          "保证金八千，签的那天一起交；退出不退，被扣了要五晚之内补上。",
+          "每张平台单：平台先扣两厘附加费、两成抽成、两毛系统费，佣金按考核档位，剩下的归司机。",
+          "月度考核五项：日均平台单量、事故、司管覆盖、客诉率、不私自拉客；达标数定档，档位定佣金和导流。",
+          "不得私自联系平台用户：店里拉新招数一开就可能被查，查到一次罚三千，三次清退。"
+        ]
+      },
+      {
+        // 万象服务商合同（第 5 章剧情，历史线任务 19；量级按规格「量级大」，约为快马的 4 倍）。
+        // platform_take 0.18：聚合入口抽成量级取总编年「上限 27%、信息服务费 9%」的下方，设定值；
+        // 代驾聚合的服务费率资料未查到，写进计划文末「待核」。
+        // 坏账账期、补贴账户、先赔追偿、单方下线的数值都是设定值，任务 23 再调。
+        "key": "wanxiang",
+        "name": "万象服务商合同",
+        "offer_from": { "y": 15, "m": 4, "d": 1 },
+        "offer_ch": 4,
+        // 轮 4：fixed_fee 120000→90000、traffic_by_tier[1] 0.45→0.55。第 5 章的通关要看签万象后
+        // 的导流能不能养活 12–16 人车队；九万分期和半档加导流让签约对挣扎中的公司是生路不是负担。
+        "fixed_fee": 90000,
+        "tranches": [0.3, 0.5, 0.2],
+        "setup_nights": 10,
+        "open_nights": 20,
+        "deposit": 30000,
+        "deposit_topup_nights": 5,
+        "attach_rate": 0.02,
+        "platform_take": 0.18,
+        "saas_per_order": 0.2,
+        "commission_by_tier": [0.09, 0.07, 0.05, 0.03],
+        "traffic_by_tier": [0.60, 0.55, 0.30, 0.10],
+        "fixed_per_night": 30,
+        "layers": 2,
+        "solicit_ops": ["coupon", "ground", "referral", "member", "recall"],
+        "solicit_detect_p": 0.12,
+        "solicit_fine": 8000,
+        "solicit_max": 3,
+        // 坏账账期（D8 #3）：平台单佣金 30 晚后回款，到期按 3% 核销坏账（归服务商）。
+        "ar_nights": 30,
+        "bad_debt_rate": 0.03,
+        // 补贴账户（D8 #7）：预充值；补贴单按单烧钱，余额到 0 平台停发补贴（导流降半档）；
+        // 累计充值每满 1 万，平台让 0.5 个点服务费（附加费），最多让 4 个点。
+        "subsidy_account": {
+          "min_balance": 0,
+          "daily_burn_per_order": 4,
+          "fee_discount_per_10k": 0.005,
+          "fee_discount_max": 0.04
+        },
+        // 先赔追偿（D8 #9）：平台单上的事故平台先赔客人，下次分账到账按 1.2 倍扣回。
+        "advance_pay": { "recoup_markup": 1.2 },
+        // 平台单方下线（D8 #6）：固定日期通知（「提前 20 日通知，不视为违约」），20 晚后终止；
+        // 花一万五协商一次，五成把握撤销，失败钱不退。
+        "delist": {
+          "date": { "y": 15, "m": 7, "d": 10 },
+          "notice_nights": 20,
+          "negotiate_cost": 15000,
+          "negotiate_p": 0.5,
+          "era": "【服务商下线通知】因平台运营调整，万象出行将于近期停止贵司的订单分发。依据合作协议第十一条，平台提前 20 日通知，不视为违约。保证金依约处理，已产生的分账款项按账期结清。"
+        },
+        "summary": [
+          "开城固定费九万，分三笔：签约当天付三成，十晚后系统对接好再付五成，二十晚开城付清尾款。",
+          "保证金三万，签的那天一起交；退出不退，被扣了要五晚之内补上。",
+          "每张平台单：平台先扣两厘附加费、一分八抽成、两毛系统费，佣金按考核档位，剩下的归司机；佣金走账期，三十晚后回款，到期百之三算坏账。",
+          "补贴账户先充值：补贴单按单从账户里扣四块（导流的一半算补贴单），账户空了平台停发这一半导流；累计充值每满一万，服务费让半厘，最多让四厘。",
+          "平台单上出了事故，平台先赔客人，下次分账按一倍二扣回；月度考核五项同快马，查到私自拉客一次罚八千，三次清退。",
+          "平台提前二十天通知就能下线，不算违约；花一万五协商一次，五成把握留下来。"
+        ]
+      }
+    ],
+    "monthly": {
+      // 月度考核（历史线 D8 #4，任务 13）：五类各一个「达标」判定，达标数定档位；
+      // 月份按日历（每月 1 日结上个月），不是每 30 晚。
+      "scale_min_daily_done": 25,
+      "safety_max_accidents": 0,
+      "gov_min_manager_cover": 0.8,
+      "complaint_max_rate": 0.03,
+      "tier_by_passed": [3, 3, 2, 1, 0, 0],
+      "heavy_accident_expels": true,
+      "target_notice_day": 24
+    },
+    "rule_changes": [
+      // 平台只通知不商量（历史线 D8 #5，任务 14）。到 date 当天推一张通知卡；
+      // notice_nights 晚没答复视为接受；拒绝 = 解约（保证金不退）。era：邮件原文。
+      {
+        "id": 1,
+        "contract": "kuaima",
+        "date": { "y": 6, "m": 9, "d": 4 },
+        "era": "【合作伙伴佣金规则调整通知】自下月起，月度考核提高规模目标。如有异议，请于三个工作日内书面反馈，逾期视为接受。",
+        "effect": { "scale_min_daily_done_add": 5 }
+      }
+    ]
+  },
+  "chapter_events": {
+    // 章里的固定事件。第 2 章第一天的「三条路」拍板卡（历史线任务 15）：
+    // 自己做 App / 接共享订单 / 守住商户和老客，三选一，可以多选（有钱就可以都做）；
+    // 选过的选项不再出，「都不选」以后也不再问。
+    "fork": {
+      "app_cost": 30000,
+      "app_recover": 0.10,
+      "text": {
+        "app": "自己做一个叫单小程序：一次投三万。客人手机上直接点你家，飞鸽压散客价的力道小一截。",
+        "share": "接共享订单：跟同城同行结盟，溢出单互相分。这一下免费。",
+        "keep": "守住商户和老客：餐饮街、酒吧街一起签下来，每单返店家三块。",
+        "none": "三条都不选，按老样子跑。"
+      }
+    },
+    // 第 4 章固定日期的全城事故（历史线任务 18）：江城九年 9 月 12 日凌晨，
+    // 快马司机赶去接单的路上被撞身亡。全城的大事，不是夜鹰自己的事故。
+    // 日期是史料锚点（第 4 章按江城九年）；成本和士气效果都是设定值。
+    // 当晚结算后插入慰问拍板卡。当天头条进 headlines——9/12 没有头条，任务 20 已核对。
+    "fatal": {
+      "date": { "y": 9, "m": 9, "d": 12 },
+      // 慰问金：试写稿 8 万按玩家现金量级缩到 8000，设定值。
+      "condolence_amount": 8000,
+      // 两个士气效果都是设定值。
+      "morale_gain": 10,
+      "morale_loss": 10,
+      "text": "凌晨两点二十，快马司机陈卫东骑电动车赶去接单，过路口被撞，人没了。快马在司机群里发公告：「司机与平台为居间关系，善后按平台保险流程办理。」夜鹰的白板上还写着陈卫东的名字。",
+      "options": {
+        "condolence": "给陈卫东家里送慰问金：公司出八千。钱不多，司机们都看着。",
+        "platform": "按平台保险流程走：公司不出钱。善后是快马和保险公司的事，司机们也看着。",
+        "insure": "给全体司机加意外险：按人包月，一个月一百二，公司出。往后出事有得赔。"
+      }
+    }
+  },
+  "narrative": {
+    // 叙事文案（narrator 白描；era 时代的声音随头条表进，任务 17）。
+    // {name} 是运行时替换的司机名。
+    "narrator": {
+      "poach_feige": "{name}穿上了飞鸽的蓝马甲。"
+    }
+  },
+  "chapters": {
+    // 五章历史线（历史线计划任务 1）。每章的窗口是江城纪年里的真实日历日期，
+    // 窗口走完就换章，不管目标达没达成。跳年的间隔就是窗口之间的空档。
+    // goals：章末评级用，用整章累计的复盘指标比较一次，不达标不拦人；初值，任务 23 按机器人结果校准。
+    // keys：复盘卡上展示的指标（goals 的 metric 必须在里面）。
+    // ops / ups：本章新开放的运营手段和装备（累计：之前章开放的继续开）。
+    // suggest_after：本章第几晚起，晨间卡才开始推荐本章新开放的运营手段（教学节奏）。
+    // intro：章首旁白，任务 9 填。
+    "list": [
+      { "key": "phone", "n": "电话代驾",
+        "from": { "y": 2, "m": 5, "d": 2 }, "to": { "y": 2, "m": 7, "d": 31 },
+        "goals": [
+          // 轮 1：门槛按 Default 机器人该指标 P50 定（评级，不是难度）。
+          { "metric": "lostRate", "cmp": "lt", "v": 0.42 },
+          { "metric": "pickup", "cmp": "lt", "v": 14.78 }
+        ],
+        "keys": ["lostRate", "pickup"],
+        "ops": ["coupon", "ground", "referral"], "ups": ["dashcam"], "suggest_after": 0,
+        "intro": "谭建华把电动车配件门面的招牌换成「夜鹰代驾」，灯箱是二手的，「鹰」字的灯管不亮。屋里一面墙的白板，每格记一单：时间，客人姓什么，从哪到哪。白板左边钉着四个司机的名字。\n客人提前四十分钟打电话。司机拿一半，扣掉给酒楼前台的介绍费和保险，剩的是公司的。\n【江城晚报】五月一日起，醉酒驾车按危险驾驶罪论处。\n五月第一个周末，夜鹰接了 41 个电话。四月同一个周末，是 32 个。" },
+      { "key": "app", "n": "手机叫代驾",
+        "from": { "y": 5, "m": 4, "d": 1 }, "to": { "y": 5, "m": 7, "d": 15 },
+        "goals": [
+          // 轮 1：P50 定门槛。poached 是离散值且 ≥70% 的局为 0（P50=0），1 是能给出
+          // 「多数人达得到、不是白给」的最小档（约七成达成，贴着区间上限，轮 5 复核）。
+          { "metric": "idleRide", "cmp": "lt", "v": 0.385 },
+          { "metric": "cac", "cmp": "lt", "v": 5.62 },
+          { "metric": "poached", "cmp": "lt", "v": 1 }
+        ],
+        "keys": ["cac", "idleRide", "poached"],
+        "ops": ["partner_food", "partner_night"], "ups": ["heat", "station", "manager"], "suggest_after": 5,
+        "intro": "【江城晚报】飞鸽代驾登陆江城：手机一键叫代驾，十公里只要三十九元。\n飞鸽在江城没有门面。城市经理梁晓住在华府小区一套出租房，总部寄来的物料堆在客厅：顶灯、马甲、一箱名片。第一个月他招到 6 个司机，接了不到 70 单。\n第三个月，夜鹰的酒后单从每晚 30 单掉到 11 单。\n那年夏天，3 个司机穿上了飞鸽的蓝马甲。其中一个走之前把夜鹰的名片盒放回柜台上，说：那边一晚能多跑两单。" },
+      { "key": "provider", "n": "服务商",
+        "from": { "y": 6, "m": 7, "d": 15 }, "to": { "y": 6, "m": 11, "d": 15 },
+        "goals": [
+          // 轮 1：P50 定门槛。cashRunway 的 P50=0（第 3 章经济还没调活，轮 2/4 修），先落 0。
+          // ownShare 对不签合同的 Default 恒为 1（饱和，门槛调不进区间），维持 0.35，待负责人定（见平衡记录）。
+          // 轮 4（负责人批准）：ownShare 对不签合同的 Default 恒 1，换成 poached（被挖走的司机，服务商章主题）。
+          // cashRunway 0→90（经济调活后 P50=99，重按 P50 定门槛）。poached 初值待分布，轮 5 复核。
+          { "metric": "marginPerOrder", "cmp": "gt", "v": 2.40 },
+          { "metric": "cashRunway", "cmp": "gt", "v": 130.0 },
+          { "metric": "poached", "cmp": "lt", "v": 4 }
+        ],
+        "keys": ["marginPerOrder", "cashRunway", "poached"],
+        "ops": ["enterprise"], "ups": [], "suggest_after": 5,
+        "intro": "【江城晚报 · 头版】快马代驾今日登陆江城：全民首单免费，每单最高三百万保障。\n快马的区域经理姓孙，带一份合同找到夜鹰：司机和快马指定的劳务公司签约，夜鹰出人、培训、管理，快马出系统、流量和补贴，夜鹰按代管司机的流水拿佣金，比例由月度考核定，邮件通知。\n孙经理说：你不签，别家也会签。\n【江城晚报】飞鸽宣布投入一亿元：八月每周三全城免单。\n八月的每个周三，江城的代驾单是平时的三倍。十月，两家同时停补，城里的代驾单回落了四成。" },
+      { "key": "safety", "n": "居间",
+        "from": { "y": 9, "m": 8, "d": 1 }, "to": { "y": 9, "m": 12, "d": 31 },
+        "goals": [
+          // 轮 1：rating 按 P50（3.70）定。accidentPaid ≥85% 的局为 0（饱和在 0，保险全兜住），
+          // 门槛数值区分不出分布，维持 20000，轮 5 复核（见平衡记录）。
+          { "metric": "rating", "cmp": "gt", "v": 4.5 },
+          { "metric": "accidentPaid", "cmp": "lt", "v": 26000.0 }
+        ],
+        "keys": ["rating", "accidentPaid", "paperMentions"],
+        "ops": ["surge"], "ups": [], "suggest_after": 5,
+        "intro": "【江城晚报】快马代驾联合保险公司推出司机保障计划，身故最高赔付一百二十万。\n九月十二日凌晨 2 点 20 分，夜鹰代管的快马司机陈卫东骑折叠电动车去接一单，在江城大道和建设路路口被一辆货车撞倒，送到医院没有救过来。他 41 岁，这一晚接了 4 单。\n快马的说法写在文件里：「平台按每单 2 元代收保障金；平台和司机是居间关系，赔付由劳务公司和保险按规定处理。」\n第三天，陈卫东的妻子和弟弟来到夜鹰的门面。白板上还写着陈卫东的名字。\n谭建华从公司账上拿出 8 万，收条上写的是「人道慰问金」。那一年，夜鹰给所有司机加买了一份意外险，按人包月。" },
+      { "key": "nine", "n": "九块九",
+        "from": { "y": 15, "m": 4, "d": 1 }, "to": { "y": 15, "m": 8, "d": 31 },
+        "goals": [
+          // 轮 4（负责人批准）：ownShare/quitRate 对 Default 饱和（恒 1 / 恒 ~0），换成 rating 和
+          // laborShare（人工占收入，有分布）；driverPay 150 维持（61.8% 达成）。v 值待分布，轮 5 复核。
+          { "metric": "rating", "cmp": "gt", "v": 4.5 },
+          { "metric": "driverPay", "cmp": "gt", "v": 950.0 },
+          { "metric": "laborShare", "cmp": "lt", "v": 0.075 }
+        ],
+        "keys": ["rating", "driverPay", "laborShare", "badDebt"],
+        "ops": ["member", "recall", "rush", "peak", "shuttle"], "ups": [], "suggest_after": 5,
+        "intro": "【江城晚报】本地代驾平台「江马出行」开城：每单补贴二十元，内环一小时三十八元不限里程。\n一个月以后，江城有了 19 家代驾平台，起步价一家比一家低。\n【万象出行 · 合作伙伴招募】万象代驾全城开放服务商入驻：一个入口，全城流量。\n万象的合同有 41 页，加 10 个附件。律师在合同里贴了 23 张黄色便签，其中一张写着：不得私自联系平台用户，不得引导司机下载服务商自有 App。旁边一行小字：你的会员卡和老客电话，以后算违约。\n夜鹰那时有 2300 个储值会员，每年给公司带来四成的单。" }
+    ],
+    // 第 5 章之后的自由经营：章名和开场白，文案由任务 9 填。
+    "free_n": "自由经营",
+    "free_intro": "【江城晚报 · 年终特刊】江城 O2O 十五年：从千团大战到万象一城。江城二年，醉驾入刑；江城五年，手机叫代驾；江城六年，补贴大战；江城十五年，全城一个入口。特刊一共四个版面，没有出现夜鹰代驾。\n江城十七年冬天，夜鹰搬进写字楼，一百二十平方米。那面白板立在新办公室的角落，背面朝外。正面还留着没擦干净的一格：晚 9:30，刘先生，江滩一号，水果湖。\n夜里十点，门面的灯还亮着。白板上的格子，接着往下写。",
+    // 现金连续几晚为负就倒闭（D5；初值，任务 23 校准）。
+    "bankrupt_days": 5,
+    // 江城晚报会报道的事件 key（复盘指标 paperMentions 计数用）。
+    // 初值只有官司判输被报道，这是设定值，不是史料。
+    "mention_events": ["lawsuit_lost"],
+    // 前四个里程碑的累计净赚门槛，之后每次 ×2.5。
+    "milestones": [3500, 18000, 48000, 100000],
+    // 跳年结转比例（D4）。初值是设定值，任务 23 按机器人结果校准。
+    "carry": {
+      // 轮 2（续二）：0.10→0.02。跳年账单按「开着运营手段的固定费 + 工资」计——机器人第 3 章末
+      // 还开着 coupon/ground/referral（每晚 ~500），ch4→5 跨 5.25 年，0.05 抽 ~9.5 万、0.03 也抽
+      // ~2.9 万，第五章开局垫子只剩 ~5 千（实测两周内死）。0.02 让最长的跨年跳后仍有起步垫。
+      "overhead_share": 0.02,
+      // 轮 2（续）：0.8→0.95。ch4→5 跨 5.25 年，0.9^5.25 ≈ 0.58 过不了结转检查；0.95^5.25 ≈ 0.77。
+      "driver_keep_per_year": 0.95,
+      "user_keep_per_year": 0.85,
+      "rating_regress": 0.5,
+      "city_rating": 4.2,
+      // 轮 2：0.25→0.45。倒闭结转占多数的章（ch3→4、ch4→5 轮 0 实测 0.33）靠它把「进下一章司机比」抬向 0.55。
+      "bankrupt_keep_drivers": 0.45,
+      "bankrupt_keep_users": 0.15
+    },
+    // list.len() 段跳年（第 i 章 → 第 i+1 章；最后一段是第 5 章 → 自由经营）。
+    // text 是过渡白描（占位符见 rules::jump::render），任务 9 换正式文案。
+    // 数字出处（D4）：飞鸽进城后老客掉一大半（总编年 D2、试写稿江城五年一月：酒后单 30→11，约 −63%，取 0.45）；
+    // 停补后订单回落四成（总编年 D3，取 0.6）；疫情夜间餐饮停摆两个多月（试写稿，取 10 周）；
+    // 司机被抽去跑腿 60 人走 41 人回（试写稿，取 0.7）；共享后台停服（试写稿）。market_new_users 是设定值，任务 23 调。
+    "jumps": [
+      { "text": "跳过的这几年，江城的酒局没有少。夜鹰的电话单稳在老城区，酒楼前台的名片盒换了三批。\n【江城晚报】飞鸽代驾登陆江城：手机一键叫代驾，十公里只要三十九元。\n手机上叫来的司机穿着统一的蓝马甲。飞鸽的城市经理住在出租房里，总部寄来的物料堆在客厅。第一个月，他招到 6 个司机，接了不到 70 单。第三个月，夜鹰的酒后单从每晚 30 单掉到 11 单。\n结算单上写着：这 {years} 年，空转的房租和工资付掉 {overhead_paid} 元。飞鸽进城后的老客，从 {event_1_before} 个变成 {event_1_after} 个。公司如今有 {drivers_after} 个司机、{users_after} 个老客，账上 {cash_after} 元。",
+        // 轮 2：600→800。第 2 章是飞鸽冲击章，行情补进的新客托住被砍一半的老客盘子。
+        "market_new_users": 800,
+        "events": [ { "kind": "UsersMult", "v": 0.45, "label": "飞鸽进城后的老客" } ] },
+      { "text": "飞鸽的补贴停了一阵，全城免单的周三没有了。叫代驾的老客回落，夜鹰的电话单回到酒楼和熟客。\n快马在隔壁城市开城的消息传来，带合同的经理已经在路上。\n结算单上写着：这 {years} 年，空转的房租和工资付掉 {overhead_paid} 元。停补以后回落的单，从 {event_1_before} 个变成 {event_1_after} 个。公司如今有 {drivers_after} 个司机、{users_after} 个老客，账上 {cash_after} 元。",
+        // 轮 2：800→950。第 3 章净利在轮 0 为负（租金前后都薄），多补些行情新客。
+        "market_new_users": 950,
+        "events": [ { "kind": "UsersMult", "v": 0.6, "label": "停补以后回落的单" } ] },
+      { "text": "快马的邮件在周五晚上 10 点到达，标题是「合作伙伴佣金规则调整通知」。新规则按在线时长、接单率、投诉率把佣金分五档。最后一行写着：如有异议，请于三个工作日内书面反馈，逾期视为接受。\n谭建华把邮件打印出来，用红笔在「视为接受」下面画了一道。那个月的考核分落在第三档。周一，他没有回邮件。\n结算单上写着：这 {years} 年，空转的房租和工资付掉 {overhead_paid} 元。公司如今有 {drivers_after} 个司机、{users_after} 个老客，账上 {cash_after} 元。",
+        // 轮 2：800→950。第 4 章进章现金中位在轮 0 是 0（前章连锁倒闭），补客托经济。
+        "market_new_users": 950,
+        "events": [ { "kind": "ContractRule", "v": -0.02, "label": "佣金比例", "contract": "kuaima" } ] },
+      { "text": "江城十一年春节以后，夜里的饭店关了两个多月。门面房租照付。快马在三月上线跑腿，从代驾司机里抽人送药送菜。江城十二年，共享订单系统的公司停止服务，后台里的结算款没提出来。江城十三年，快马发了一份行业报告，报告里说，江城的代驾司机有一半是家里唯一挣钱的人。\n结算单上写着：这 {years} 年，空转的房租和工资付掉 {overhead_paid} 元。被抽去跑腿的司机，从 {event_2_before} 个变成 {event_2_after} 个。公司如今有 {drivers_after} 个司机、{users_after} 个老客，账上 {cash_after} 元。",
+        // 轮 2：2000→2200。第 5 章进章司机最少（P50=1），多补客把单量盘子托起来。
+        "market_new_users": 2200,
+        // 第 4 → 5 章跳年事件（历史线任务 20 按史料核对）：
+        // 停摆周数 10 = 试写稿「两个多月」的设定值——总编年 A0 写明疫情期夜间餐饮停摆对代驾的冲击
+        // 「未查到可靠的全国数字」，这条记入计划文末「待核」，不是史料数字。
+        // 跑腿抽调 0.7 = 试写稿「60 人走、41 人回」取整。
+        // 共享后台停服的结算款 −2000 = 试写稿 1.2 万的缩值（轮 2：−5000→−2000；
+        // D13 要求进下一章现金 ≥ 0，−5000 会让健康局也吃穿，缩到受伤但不致命）。
+        "events": [
+          { "kind": "OverheadWeeks", "v": 10, "label": "餐饮停摆" },
+          // 轮 2（续）：0.7→0.8。跳年结转检查要求进下一章司机比 ≥0.55：ch4→5 跨 5.25 年，
+          // 0.9^5.25 ≈ 0.58 再乘 0.7 只剩 0.40；抽调缓和到 0.8 配合 keep 0.95 才够得着（试写稿 60 走 41 回仍记在案）。
+          { "kind": "DriversMult", "v": 0.8, "label": "被抽去跑腿的司机" },
+          { "kind": "AllyDissolve", "v": 0, "label": "共享后台停服" },
+          { "kind": "CashDelta", "v": -2000, "label": "共享后台结算款" }
+        ] },
+      { "text": "江城十七年年终，【江城晚报】出了特刊《江城 O2O 十五年：从千团大战到万象一城》，一共四个版面，没有出现夜鹰代驾。\n冬天，夜鹰搬进写字楼，一百二十平方米。那面白板立在新办公室的角落，背面朝外。正面还留着没擦干净的一格：晚 9:30，刘先生，江滩一号，水果湖。\n结算单上写着：公司账上 {cash_after} 元，{drivers_after} 个司机，{users_after} 个老客。格子接着往下写。",
+        "market_new_users": 1500,
+        "events": [] }
+    ],
+    // 自由经营的开局日：第 5 章（江城十五年）→ 自由经营隔两年，江城十七年元旦开张（设定值）。
+    "free_from": { "y": 17, "m": 1, "d": 1 },
+    // 平衡探针的验收区间（sim_balance 读，玩法不读）。任务 22 按 D13 建议值补全（待确认 #8）：
+    // 区间是产品判断，任务 23 只调玩法数值不改这里；要改区间找负责人。
+    "targets": {
+      // 每个机器人 500 个种子，另留 501–1000 做留出验证（不重叠，防过拟合）。
+      "seeds": 500,
+      "holdout_seeds": [501, 1000],
+      // Default 每章倒闭率上限：第 1、2 章 ≤ 10%，第 3 章 ≤ 25%，第 4 章 ≤ 30%，第 5 章 ≤ 50%。
+      // 轮 4（负责人批准，待确认 #8 的一部分）：第 4 章 0.25→0.30（事故尾部是设计的一部分）、
+      // 第 5 章 0.25→0.50——九块九/万象内卷是设计的绞肉机，且「ch5 上限 0.25」与 clear_rate
+      // 上限 0.60 在数学上互斥（通关率 = 1 − ch5 倒闭率），D13 原表两行不可能同时成立。
+      "default_bankrupt_max": [0.10, 0.10, 0.25, 0.30, 0.50],
+      // Careless 第 1 章倒闭率 ≥ 20%、到第 3 章累计 ≥ 60%：「什么都不做」不是出路（规格 §4「倒闭是常态」）。
+      "careless_bankrupt_min_ch1": 0.20,
+      "careless_cum_bankrupt_min_ch3": 0.60,
+      // Default 每个目标达成率 35%–70%：门槛是评级，多数人够得着但不是白给。
+      "goal_rate": [0.35, 0.70],
+      // 第 3 章末现金中位数 Contract / Default 之比 0.7–1.4：签合同不是陷阱也不是白捡。
+      "contract_vs_none_cash_ratio": [0.7, 1.4],
+      // Default 进下一章司机数 ≥ 上一章末的 55%（跳年结转不能把公司打散）。
+      "carry_min_driver_ratio": 0.55,
+      // Default 通关率（打完第 5 章不倒闭）25%–60%：有挑战但不是死路。
+      "clear_rate": [0.25, 0.60]
+    }
+  }
+  ,
+  // ───────── 代驾对日历的反应（城市事实在 config/city.jsonc，倍率、提示、爆单在这里）─────────
+  "calendar": {
+    // 开局日：第 1 晚 = 江城二年五月二日（2011-05-02，周一），2011 年劳动节假期的最后一天。
+    // 2011-05-01 醉驾入刑生效，代驾行业的现代史从这里开始；选周一让「第 1 晚」就是一周的第一天。
+    "start": { "year_no": 2, "month": 5, "day": 2 },
+    // 需求星期映射：调休上班的周六、周日按周四的曲线；法定假日落在周一到周五的放假日按周六，
+    // 假期最后一天按周日（返程晚、收得早）。0 = 周一 … 6 = 周日。
+    "shifted_workday_dow": 3,
+    "holiday_dow": 5,
+    "holiday_last_dow": 6,
+    // 季节反应：key 必须是 city.jsonc seasons 里的季节。zone=各商圈单量倍率（没写的商圈按 1）。
+    "season_react": {
+      "spring": {"zone": {"hotel": 1.2}, "note": "踏青旅游季，酒店区的单多一些。"},
+      "summer": {"zone": {"cbd": 0.95, "food": 0.9, "hotel": 1.15, "night": 1.15, "snack": 1.5}, "note": "小龙虾和烧烤旺季，夜宵街最火；天热火锅店淡。"},
+      "autumn": {"zone": {"cbd": 1.15, "food": 1.1, "snack": 1.1}, "note": "秋高气爽，生意平均；商务宴请开始多起来。"},
+      "winter": {"zone": {"cbd": 1.4, "food": 1.4, "hotel": 0.9, "night": 1.05, "snack": 0.5}, "note": "火锅季，餐饮街、商务区大热；露天夜宵摊冷清。"}
+    },
+    // 天气反应：key 必须是 city.jsonc weather 里的天气。dem=总单量倍率；zone=商圈倍率；
+    // 车速（bike/car）、夜色（dark）、事故系数（acc）是城市事实，在 city.jsonc 的 weather 里。
+    "weather_react": {
+      "sun":   {"dem": 1.0,  "zone": {}, "tip": "路况好。"},
+      "cloud": {"dem": 1.05, "zone": {}, "tip": "天阴，影响不大。"},
+      "rain":  {"dem": 1.3,  "zone": {"night": 1.2, "snack": 0.6}, "tip": "下雨叫代驾的人多，路上慢；露天夜宵摊客人少一半。"},
+      "storm": {"dem": 1.5,  "zone": {"food": 1.1, "night": 1.3, "snack": 0.35}, "tip": "暴雨单量大涨，但路很难走，司机赶路和回城都慢。"},
+      "snow":  {"dem": 1.45, "zone": {"food": 1.25, "snack": 0.4}, "tip": "下雪没人敢自己开车，单很多；电动车骑得很慢。"},
+      "fog":   {"dem": 1.1,  "zone": {}, "tip": "大雾看不清路，车速慢。"}
+    },
+    // 节日反应：key 必须在 city.jsonc 的 holidays（法定假日）或 festivals（不放假的节点）里。
+    // dem=全城单量倍率；zone=商圈倍率；bursts=固定爆单（at=触发时刻，游戏分钟，24*60=00:00；
+    // z=在哪些商圈各冒一单，同一商圈重复出现会多冒；n=总单数；msg=提示语）；
+    // on=多天假期里哪几天生效（all/first/last/mid，默认 all）。一天有多个 key 时 dem 相乘、zone 逐项相乘、bursts 合并。
+    // 七个从旧节日继承数值（除夕←旧春节档、国庆←旧长假档…）；新出现的节日（元旦、清明、端午、跨年夜、圣诞、春节档本身）
+    // 没有旧值可继承，初值按真实代驾业务定，平衡任务里再调。
+    "holiday_react": {
+      // 除夕：家宴散场集中在 21–23 点，全年最忙（继承旧春节档的 2.0 倍；爆单从 1448（24:08）
+      // 提前到 1320（22:00），对齐散场高峰的真实时段——旧值继承自「守岁钟声」的架空设定）。
+      "chuxi": {"dem": 2.0, "zone": {"food": 1.5, "hotel": 1.3, "night": 1.6}, "tip": "家家吃年夜饭，散场集中在夜里十点前后，满城都要叫代驾。", "bursts": [{"at": 1320, "msg": "年夜饭陆续散场，满城叫代驾", "n": 18, "z": ["night", "food", "snack", "hotel", "cbd", "night"]}]},
+      // 中秋：家宴多，餐饮街早满，后半夜清静（继承旧中秋档）。
+      "zhongqiu": {"dem": 1.2, "zone": {"food": 1.6, "snack": 0.8}, "tip": "家宴多，餐饮街早早爆满，后半夜清静。", "bursts": [{"at": 1260, "msg": "中秋家宴陆续散场", "n": 6, "z": ["food"]}]},
+      // 国庆：长假前两天高、后几天回落——第一天给 1.45 倍和爆单（on: first），假期中段的放假日
+      // 走周六曲线（1.52，比任何工作日都热）维持热度，最后一天走周日曲线（0.9）回落，返程收得早。
+      "guoqing": {"dem": 1.45, "zone": {"hotel": 1.4}, "tip": "长假第一天全城出门吃喝，商圈和酒店周边散场到半夜。", "on": "first", "bursts": [{"at": 1290, "msg": "长假第一晚，商圈和酒店周边散场", "n": 10, "z": ["hotel", "night"]}]},
+      // 劳动节：假期出门吃喝（继承旧长假档）。
+      "laodong": {"dem": 1.35, "zone": {"hotel": 1.3, "snack": 1.2}, "tip": "小长假全家下馆子，商圈散场比平常晚一截。"},
+      // 双十一：都在家抢购囤货，出门喝酒的人少（继承旧档）。
+      "shuang11": {"dem": 0.75, "zone": {"night": 0.8, "snack": 0.8}, "tip": "大家都在家盯购物车，出门喝酒的人少。"},
+      // 七夕：约会的人多，酒店区特别忙（继承旧档）。
+      "qixi": {"dem": 1.1, "zone": {"food": 1.3, "hotel": 1.6, "night": 1.3}, "tip": "约会吃饭喝酒的晚上，酒店区散场最晚。"},
+      // 情人节：餐厅、酒吧、酒店都忙（继承旧档）。
+      "valentine": {"dem": 1.15, "zone": {"food": 1.3, "hotel": 1.6, "night": 1.4}, "tip": "情侣都在外面吃饭，餐厅、酒吧、酒店都忙。"},
+      // 元宵：聚会多，酒吧街和餐饮街忙（继承旧档）。
+      "yuanxiao": {"dem": 1.2, "zone": {"food": 1.3, "night": 1.5}, "tip": "元宵聚会多，酒吧街和餐饮街忙。"},
+      // 春节：初一到初六走亲访友的家宴，代驾单量高于平常周末（初值：平常周末倍率再高一点）。
+      "chunjie": {"dem": 1.2, "zone": {"food": 1.2}, "tip": "走亲访友的家宴一天好几场，喝了酒都要叫代驾回家。"},
+      // 元旦：跨年聚餐和短途出游（初值按「略高于平常周末」定）。
+      "yuandan": {"dem": 1.2, "zone": {"night": 1.2, "hotel": 1.2}, "tip": "三天假期，聚餐和短途出游的人都多。"},
+      // 清明：返乡祭扫，城里夜间餐饮偏淡（初值压低）。
+      "qingming": {"dem": 0.85, "zone": {"snack": 0.8}, "tip": "回乡的人多，城里夜间餐饮偏淡。"},
+      // 端午：粽子家宴和短期出游（初值按「略高于平常周末」定）。
+      "duanwu": {"dem": 1.15, "zone": {"food": 1.3}, "tip": "家宴和短途出游都多，餐饮街比平常周末热闹。"},
+      // 跨年夜：倒数散场集中在午夜（初值：酒吧街、酒店周边爆单一次）。
+      "kuanianye": {"dem": 1.3, "zone": {"night": 1.4, "hotel": 1.3}, "tip": "跨年的人聚在商圈倒数，散场集中在午夜前后。", "bursts": [{"at": 1450, "msg": "跨年倒数结束，人群散场", "n": 8, "z": ["night", "hotel"]}]},
+      // 圣诞：晚餐和平安夜商场活动（初值按「略高于平常周末」定）。
+      "christmas": {"dem": 1.15, "zone": {"hotel": 1.2, "night": 1.2}, "tip": "圣诞晚餐的人多，酒店区和酒吧街都忙。"}
+    },
+    // 随机赛事夜：概率、开头不出和放假日不出在 city.jsonc 的 events；这里是代驾的反应。
+    "match_night_zone_mult": 1.35,
+    "match_react": {
+      "bursts": [{"at": 1470, "msg": "球赛终场哨响，酒吧街球迷散场爆单", "n": 10, "z": ["night"]}]
+    },
+    // 农历腊月的上班日：商务区年宴集中。
+    "layue_workday_cbd_mult": 1.25,
+    // 政策冲击（如公务宴请禁酒）：是否冲击、从第几周起、概率、持续周数都是城市事实（city.jsonc events）；
+    // 这里只配代驾商务区的倍率。
+    "policy_cbd_mult": 0.65
+  },
+  // ───────── 车费、抽成、司机等级（白天面板的价目表也读这里）─────────
+  "fare": {
+    // 三档简易定价（旧存档里的 price 0/1/2；mult=车费倍率，dem=需求倍率）。
+    "prices": [
+      { "n": "实惠", "mult": 0.85, "dem": 1.25, "d": "需求 +25%" },
+      { "n": "标准", "mult": 1.0, "dem": 1.0, "d": "起步 ¥45" },
+      { "n": "高端", "mult": 1.25, "dem": 0.72, "d": "需求 -28%" }
+    ],
+    // 起步价各时段的起始时刻（游戏分钟，跨零点继续累加，00:00 = 1440）。
+    "tier_from_min": [0.0, 1320.0, 1380.0, 1440.0],
+    // 各时段的名字（界面列价目表用）。
+    "tier_labels": ["22:00 前", "22:00–22:59", "23:00–23:59", "00:00 后"],
+    // 三套价格方案（对应旧存档 price = 0 / 1 / 2）。
+    // base=四个时段的起步价；base_km=起步含多少公里；block_km/block_fee=超程每段公里数/每段加价；
+    // wait_free_min/wait_per_min=免费等候分钟/超出后每分钟；return_pct=长途返程费占比；
+    // dem=需求倍率，mult=车费倍率，d=界面上的说明文字。
+    "plans": [
+      {
+        "n": "实惠跑量", "base": [29, 45, 59, 75], "base_km": 10.0, "block_km": 10.0, "block_fee": 15,
+        "wait_free_min": 15.0, "wait_per_min": 1.0, "return_pct": 0.15, "dem": 1.25, "mult": 0.85,
+        "d": "起步 ¥29–75 按时段含 10km，超程每 10km +¥15，免等 15 分，需求 +25%"
+      },
+      {
+        "n": "标准均衡", "base": [39, 59, 79, 99], "base_km": 10.0, "block_km": 10.0, "block_fee": 20,
+        "wait_free_min": 10.0, "wait_per_min": 1.0, "return_pct": 0.25, "dem": 1.0, "mult": 1.0,
+        "d": "e代驾价目：起步 ¥39–99 按时段含 10km，超程每 10km +¥20，免等 10 分"
+      },
+      {
+        "n": "尊享长途", "base": [49, 75, 99, 125], "base_km": 10.0, "block_km": 10.0, "block_fee": 25,
+        "wait_free_min": 10.0, "wait_per_min": 2.0, "return_pct": 0.35, "dem": 0.72, "mult": 1.25,
+        "d": "起步 ¥49–125 按时段含 10km，超程每 10km +¥25，返程 +35%，需求 -28%"
+      }
+    ],
+    // 四档公司抽成（免佣 / 10% / 15% / 20%）。v=抽成比例。
+    "takes": [
+      { "v": 0.0, "n": "免佣", "d": "开业 6 晚内可选" },
+      { "v": 0.1, "n": "10%", "d": "士气 +5/晚" },
+      { "v": 0.15, "n": "15%", "d": "士气 +1/晚" },
+      { "v": 0.2, "n": "20%", "d": "士气 -4/晚" }
+    ],
+    // 兼职司机今晚上线概率（DS-184）：base = clamp(online_base + 时薪 × online_per_yuan, online_base, online_cap)，
+    // 雨雪天再乘 online_bad_wx_mult，最后夹在 [online_floor, online_cap]。
+    "online_base": 0.42,
+    "online_per_yuan": 0.022,
+    "online_cap": 0.98,
+    "online_bad_wx_mult": 0.78,
+    "online_floor": 0.20,
+    // 还没上过工的新人估算时薪用：25 × 方案车费倍率 × (1 − 抽成)。
+    "newcomer_hourly_base": 25.0,
+    // 查不到抽成档时的兜底抽成比例。
+    "take_fallback": 0.15
+  },
+  // 四档司机等级（青铜 → 王者）：min_stars/min_orders=升到该级的门槛，
+  // vip_long=能否接 VIP 与长途单，dispatch_bonus=自动派单时的 ETA 优先减免（游戏分钟）。
+  "tiers": {
+    "defs": [
+      { "tier": "bronze", "key": "bronze", "name": "青铜", "min_stars": 0.0, "min_orders": 0, "vip_long": false, "dispatch_bonus": 0.0 },
+      { "tier": "silver", "key": "silver", "name": "白银", "min_stars": 4.7, "min_orders": 5, "vip_long": false, "dispatch_bonus": 0.1 },
+      { "tier": "gold", "key": "gold", "name": "黄金", "min_stars": 4.7, "min_orders": 22, "vip_long": true, "dispatch_bonus": 0.25 },
+      { "tier": "king", "key": "king", "name": "王者", "min_stars": 4.85, "min_orders": 60, "vip_long": true, "dispatch_bonus": 0.4 }
+    ],
+    // 熟手（★4.85）入职自带累计单数取自哪一级的 min_orders（下标，2 = 黄金，入职即黄金）。
+    "senior_init_tier": 2
+  }
+  ,
+  // ───────── 成长名号（D11：只在看板显示，按司机数和全城份额取，不随章变）─────────
+  // 份额门槛取自旧阶段目标（0.15/0.22/0.28/0.35），人数是按现有招人节奏取的设定值。
+  "title": {
+    "tiers": [
+      { "n": "个体户", "min_drivers": 0, "min_share": 0.0 },
+      { "n": "小车队", "min_drivers": 8, "min_share": 0.15 },
+      { "n": "区级公司", "min_drivers": 20, "min_share": 0.22 },
+      { "n": "连锁品牌", "min_drivers": 40, "min_share": 0.28 },
+      { "n": "江城巨头", "min_drivers": 80, "min_share": 0.35 }
+    ]
+  },
+  "headlines": [
+    // era：时代的声音，任务 17。date 当天的晨报头条栏显示，同一天最多 3 条；从不提夜鹰。
+    { "date": { "y": 2, "m": 5, "d": 2 }, "era": "【江城晚报】五月一日起，醉酒驾车按危险驾驶罪论处；本市电话代驾起步，一个号码深夜随叫随到" },
+    { "date": { "y": 5, "m": 1, "d": 1 }, "era": "【江城晚报】飞鸽代驾登陆江城：手机一键叫代驾，十公里只要三十九元" },
+    { "date": { "y": 5, "m": 4, "d": 1 }, "era": "【江城晚报】智能手机换了新样，叫车软件挤进应用商店免费榜前十" },
+    { "date": { "y": 6, "m": 7, "d": 28 }, "era": "【江城晚报 · 头版】快马代驾今日登陆江城：全民首单免费，每单最高三百万保障，「喝了酒，人和车都平安到家」" },
+    { "date": { "y": 6, "m": 8, "d": 3 }, "era": "【江城晚报】飞鸽宣布投入一亿元：八月每周三全城免单" },
+    { "date": { "y": 6, "m": 10, "d": 1 }, "era": "【江城晚报】快马代驾结束江城补贴：今日起恢复常规价，「感谢江城市民三个月的厚爱」" },
+    { "date": { "y": 6, "m": 11, "d": 15 }, "era": "【江城晚报】飞鸽代驾宣布组织优化，裁员两成" },
+    { "date": { "y": 9, "m": 8, "d": 1 }, "era": "【江城晚报】快马上线跑腿频道：代驾司机白天送药送菜，「人闲着也是闲着」" },
+    // 第 4 章头条——任务 20，试写稿头条：司机保障计划。出事当天（9/12）没有头条——
+    // 时代的声音里没有这一天，事故是夜鹰这一层的事件（chapter_events.fatal 的拍板卡）。
+    { "date": { "y": 9, "m": 8, "d": 1 }, "era": "【江城晚报】快马代驾联合保险公司推出司机保障计划，身故最高赔付一百二十万" },
+    { "date": { "y": 15, "m": 4, "d": 1 }, "era": "【江城晚报】万象出行全城上线：打车、代驾、跑腿一个应用全办了，新用户立减十五元" },
+    // 第 5 章头条——任务 20，试写稿头条；开放入驻、江马开城的日期是设定值。
+    { "date": { "y": 15, "m": 4, "d": 15 }, "era": "【万象出行 · 合作伙伴招募】万象代驾全城开放服务商入驻：一个入口，全城流量" },
+    { "date": { "y": 15, "m": 5, "d": 20 }, "era": "【江城晚报】本地代驾平台「江马出行」开城：每单补贴二十元，内环一小时三十八元不限里程" }
+  ],
+  // ───────── 通关大事记（历史线任务 20）：第 5 章复盘确认后、跳年页前的一页特刊 ─────────
+  // lines 是 era（时代的声音），日期按头条和章节窗口对齐；价格行为规则一行和年份跨度是试写稿的设定值。
+  // 前几行是平台的里程碑，夜鹰不在上面（「无人在意」的主题）；note 是白描一句；
+  // object 是最后一行物件细节——白板背面的考核指标和正面没擦干净的一格（那一格的内容在配置里，不进代码）。
+  "chronicle": {
+    "title": "【江城晚报 · 年终特刊】江城 O2O 十五年：从千团大战到万象一城",
+    "lines": [
+      "江城二年五月，醉驾入刑，电话代驾起步。",
+      "江城五年一月，飞鸽登陆，手机一键叫代驾。",
+      "江城六年七月，快马进城，全民首单免费。",
+      "江城十五年四月，万象开放服务商入驻，全城一个入口。",
+      "江城十五年十二月，《网约代驾价格行为规则》施行，平台调价提前七日公示。"
+    ],
+    "note": "特刊一共四个版面，没有出现夜鹰代驾。",
+    "object": "白板背面写着万象这个月的五项考核指标：规模、安全、治理、客诉、合规，每项后面画了一个空方框。正面还留着没擦干净的一格：晚 9:30，刘先生，江滩一号，水果湖。"
+  }
+}
