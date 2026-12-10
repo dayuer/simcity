@@ -14,7 +14,7 @@ export interface DrawContext {
   gl?: { renderer: GLRenderer; ctx: GLContext2D };
 }
 
-/** 画布的最小形状：小游戏里 wx.createCanvas 的画布没有 dataset，测试里也可以传假的。 */
+/** 画布的最小形状：测试里可以传没有 dataset 的假画布。 */
 export type CanvasLike = Pick<HTMLCanvasElement, "width" | "height" | "getContext" | "addEventListener"> & {
   dataset?: DOMStringMap;
 };

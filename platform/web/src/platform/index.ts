@@ -2,7 +2,7 @@
 // 浏览器实现在 src/platform/web.ts；入口先注册再启动。
 
 
-/** 平台的 WebSocket（浏览器 WebSocket / wx.connectSocket 包装成同一个形状）。 */
+/** 平台的 WebSocket（浏览器 WebSocket，测试里可传假的）。 */
 export interface SocketLike {
   readonly readyState: number;
   send(data: string): void;
@@ -20,7 +20,7 @@ export interface KeyValueStore {
 }
 
 export interface Platform {
-  readonly name: "web" | "wx";
+  readonly name: "web";
   fetch(url: string, init?: RequestInit): Promise<Response>;
   /** 同步键值存储（存档、设置）。 */
   storage: KeyValueStore;
@@ -35,8 +35,6 @@ export interface Platform {
   randomUUID(): string;
   /** 订阅“网络恢复上线”事件；返回取消订阅的函数。 */
   onOnline(handler: () => void): () => void;
-  /** 平台登录凭据：小游戏是 wx.login 的一次性 code；网页没有这个概念，不提供。 */
-  login?(): Promise<string>;
 }
 
 let current: Platform | null = null;

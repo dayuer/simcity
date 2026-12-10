@@ -1,4 +1,4 @@
-// 运营配置客户端共用逻辑：维护页轮询与公告单次去重（web 与小游戏共用）。
+// 运营配置客户端共用逻辑：维护页轮询与公告单次去重。
 
 import type { GameApi } from "./api/client";
 import type { MeResp, NoticeView } from "./api/gen";

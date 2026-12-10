@@ -24,7 +24,7 @@ export const COLOR = {
   secondaryLight: "#3c4675",
 } as const;
 
-/** 字体族。小游戏里 wx.loadFont 返回的族名可能和网页的不一样，加载后用 useLoadedFont 把它排到最前面。 */
+/** 字体族。加载的字体族名可能和默认写法不一样，加载后用 useLoadedFont 把它排到最前面。 */
 /** 直接落在地图背景上的小标题和说明文字的底色（半透明深色，保证看得清）。 */
 export const LABEL_BG = "rgba(12,13,24,0.78)";
 
@@ -34,7 +34,7 @@ export const FONT: { disp: string; num: string; body: string } = {
   body: '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
 };
 
-/** wx.loadFont 返回的族名和默认写法不同时，把它加到对应字体族的最前面（相同或没加载成功就不动）。 */
+/** 加载的族名和默认写法不同时，把它加到对应字体族的最前面（相同或没加载成功就不动）。 */
 export function useLoadedFont(which: "disp" | "num", family: string | null | undefined): void {
   if (!family || FONT[which].startsWith(`"${family}"`)) return;
   FONT[which] = `"${family}",${FONT[which]}`;

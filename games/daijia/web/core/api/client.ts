@@ -82,7 +82,7 @@ export interface GameApiOptions {
   configHash?: string;
   /** 网络失败后最多重试的次数，默认 3。 */
   maxNetworkRetries?: number;
-  /** 有会话 token 时每个请求带 Authorization: Bearer（小游戏用；网页靠 Cookie 不需要）。 */
+  /** 有会话 token 时每个请求带 Authorization: Bearer（原生 app 用；网页靠 Cookie 不需要）。 */
   getToken?: () => string | null;
 }
 
@@ -200,12 +200,6 @@ export class GameApi {
     return this.request<AnonResp>("POST", "/api/auth/anon", { city });
   }
 
-  /** 小游戏登录：用 wx.login 的 code 换会话 token（不设 Cookie，之后由 getToken 带 Bearer）。 */
-  async wxLogin(code: string): Promise<string> {
-    const out = await this.request<{ token: string }>("POST", "/api/auth/wx", { code });
-    return out.token;
-  }
-
   async recover(code: string): Promise<void> {
     await this.request<null>("POST", "/api/auth/recover", { code });
   }
@@ -251,7 +245,7 @@ export class GameApi {
     return out;
   }
 
-  /** 改公司名（2–8 个字；微信玩家还要过内容安全检查）。失败抛 ApiError：bad_name / wx_unavailable。 */
+  /** 改公司名（2–8 个字；微信账号还要过内容安全检查）。失败抛 ApiError：bad_name / wx_unavailable。 */
   async setName(name: string): Promise<void> {
     await this.request<null>("POST", "/api/name", { name });
   }

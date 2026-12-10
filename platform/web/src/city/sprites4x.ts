@@ -1,6 +1,6 @@
 // 4 倍精度的精灵：多车型车辆（32×12）和行人（6×14）。
 // 车辆采用离屏 Canvas 精灵缓存：每辆车从 200~300 个单像素 fillRect 降至 1 次 drawImage（1 quad），
-// 兼顾 4x 精细建模与微信小游戏百人同屏流畅帧率。
+// 兼顾 4x 精细建模与百人同屏流畅帧率。
 
 import { getPlatform } from "../platform";
 import { px, rect, shade, type Ctx2D } from "../gfx/pixel";

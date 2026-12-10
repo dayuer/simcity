@@ -27,7 +27,7 @@ export interface TextRasterizer {
   measure(text: string, size: number, font: string): number;
   /** 光栅化一行文字。 */
   raster(text: string, size: number, font: string, color: string): TextBitmap;
-  /** 缓存淘汰了这张文字贴图：画布回收进池子，下次光栅化复用（小游戏里每次 createCanvas 都是新的原生画布，不回收会越建越多直到被系统杀掉）。 */
+  /** 缓存淘汰了这张文字贴图：画布回收进池子，下次光栅化复用（每次 createCanvas 都是新画布，不回收会越建越多）。 */
   recycle?(b: TextBitmap): void;
 }
 

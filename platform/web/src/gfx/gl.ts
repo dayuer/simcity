@@ -55,7 +55,7 @@ export class GLRenderer implements TexturePool, FlushSink {
   readonly stats = { uploads: 0, uploadMs: 0, uploadBytes: 0 };
   /**
    * 视口覆盖：把「世界画布」（flush 传进来的 width×height）画到真实画布上的这块矩形（左上角原点、真实像素），
-   * 可以比真实画布大（超出部分被裁掉）。小游戏里主画布是屏幕大小，地图是另一个尺寸，靠它平移缩放；
+   * 可以比真实画布大（超出部分被裁掉）。主画布是屏幕大小、地图是另一个尺寸时，靠它平移缩放；
    * 为 null 时视口就是 width×height（网页里画布本身就是世界大小）。
    */
   view: { x: number; y: number; w: number; h: number } | null = null;

@@ -18,7 +18,7 @@ export interface DistrictWsOptions {
   onEvent: (ev: WsServerEvent) => void;
   /** 连接状态变化回调。 */
   onStateChange?: (state: WsClientState) => void;
-  /** 可注入的会话凭据读取器（小游戏无 Cookie，通过 Authorization: Bearer 鉴权）。 */
+  /** 可注入的会话凭据读取器（原生 app 无 Cookie，通过 Authorization: Bearer 鉴权）。 */
   getToken?: () => string | null;
   /** 可注入的 WebSocket 构造器（测试用）。 */
   createSocket?: (url: string, headers?: Record<string, string>) => SocketLike;

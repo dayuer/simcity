@@ -55,7 +55,7 @@ export function gameConfig(): unknown {
   return installedGameConfig;
 }
 
-/** 从 JSONC 原文装配置时（演示 / 截图模式用仓库原文，小游戏用 wasm 内嵌原文）顺手留一份给展示层。 */
+/** 从 JSONC 原文装配置时（演示 / 截图模式用仓库原文，其余用 wasm 内嵌原文）顺手留一份给展示层。 */
 export function stashGameConfigJsonc(jsoncText: string): void {
   try {
     installedGameConfig = JSON.parse(stripJsonc(jsoncText));

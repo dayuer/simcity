@@ -16,7 +16,7 @@
 - `crate/`：代驾玩法内核（wasm）；`balance/`：平衡探针。共享底座 `platform/crates/{simcore,city}`，服务端 `apps/server`，压测 `apps/loadtest`。依赖只能往下：副本 → city → simcore，`scripts/check-boundaries.mjs` 检查。**cargo 命令在仓库根跑。**
 - `web/`：代驾的界面、逻辑、wasm 产物（`web/wasm/`）。共享前端层在 `platform/web/src/`（`platform base ui gfx audio city`），首页和 Vite 壳在 `apps/web/`。共享层不引用副本、不出现业务词。构建产物 `apps/web/dist` 会被编进服务端二进制。
 - `config/` 代驾玩法数值（`daijia.jsonc`）；城市事实在 `platform/config/city.jsonc`。`deploy/` 在仓库根的 `deploy/sim/`；`scripts/` 检查与验证脚本；`tools/` 一次性工具；`docs/` 文档。
-- 微信小游戏已不再发布，`apps/minigame` 已删除；`platform/web/src/platform/wx.ts` 是残留的适配器，待清理。
+- 微信小游戏已不再发布，相关适配代码（`wx.ts`、`core/login.ts`、`wxLogin`）已清理；服务端 `/api/auth/wx` 仍在，待清理。
 
 ## 工程原则
 
